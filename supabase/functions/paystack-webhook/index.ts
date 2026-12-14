@@ -138,7 +138,7 @@ Deno.serve(async(req:Request)=>{
           };
           const {data:existingBillingSub}=await admin.from("billing_subscriptions").select("id")
             .eq("user_id",tx.user_id).eq("billing_period",tx.billing_period)
-            .is("provider_subscription_code",null).in("status",["pending","expired"])
+            .is("provider_subscription_code",null).in("status",["pending","expired","active"])
             .order("created_at",{ascending:false}).limit(1).maybeSingle();
           if(existingBillingSub){
             await admin.from("billing_subscriptions").update(billingSubValues).eq("id",existingBillingSub.id);
