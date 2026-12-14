@@ -14,25 +14,11 @@ function safeEqual(a:string,b:string){
   return out===0;
 }
 async function validSignature(req:Request,raw:string){
-  const signingSecret=Deno.env.get("PAYSTACK_WEBHOOK_SECRET");
   const apiSecret=Deno.env.get("PAYSTACK_SECRET_KEY");
-  const modern=req.headers.get("Paystack-Signature");
-  if(modern && signingSecret?.startsWith("whsec_")){
-    const fields=modern.split(",");
-    const timeField=fields.find(x=>x.startsWith("t="));
-    const timestamp=timeField?.slice(2);
-    const seconds=Number(timestamp);
-    if(!timestamp||!Number.isFinite(seconds)||Math.abs(Date.now()/1000-seconds)>300)return false;
-    const signed=fields.filter(x=>x.startsWith("v1=")).map(x=>x.slice(3).split(":").slice(1).join(":"));
-    const expected=await hmac(signingSecret,`${timestamp}.${raw}`);
-    return signed.some(sig=>safeEqual(sig,expected));
-  }
-  const legacy=req.headers.get("x-paystack-signature");
-  if(legacy && apiSecret?.startsWith("sk_test_")){
-    const expected=await hmac(apiSecret,raw);
-    return safeEqual(legacy,expected);
-  }
-  return false;
+  const supplied=req.headers.get("x-paystack-signature");
+  if(!supplied||!apiSecret?.startsWith("sk_test_"))return false;
+  const expected=await hmac(apiSecret,raw);
+  return safeEqual(supplied,expected);
 }
 
 Deno.serve(async(req:Request)=>{
@@ -110,9 +96,24 @@ Deno.serve(async(req:Request)=>{
         // Recurring subscription charges may not have a VANTORA checkout reference.
         const customerCode=typeof data.customer?.customer_code==="string"?data.customer.customer_code:null;
         if(customerCode){
-          await admin.from("billing_subscriptions").update({
-            status:"active",last_payment_reference:reference,updated_at:new Date().toISOString()
-          }).eq("provider_customer_code",customerCode).in("status",["active","past_due","non_renewing"]);
+          const {data:renewingSub}=await admin.from("billing_subscriptions").select("id,user_id,billing_period,current_period_end,provider_subscription_code")
+            .eq("provider_customer_code",customerCode).in("status",["active","past_due","non_renewing"])
+            .order("created_at",{ascending:false}).limit(1).maybeSingle();
+          if(renewingSub){
+            const periodDays=renewingSub.billing_period==="annual"?365:30;
+            const now=new Date();
+            const previousEnd=renewingSub.current_period_end?new Date(renewingSub.current_period_end):now;
+            const nextStart=previousEnd>now?previousEnd:now;
+            const nextEnd=new Date(nextStart.getTime()+periodDays*86400000);
+            await admin.from("billing_subscriptions").update({
+              status:"active",last_payment_reference:reference,current_period_start:nextStart.toISOString(),
+              current_period_end:nextEnd.toISOString(),updated_at:now.toISOString()
+            }).eq("id",renewingSub.id);
+            await admin.from("seller_subscriptions").update({
+              status:"active",current_period_start:nextStart.toISOString(),
+              current_period_end:nextEnd.toISOString(),updated_at:now.toISOString()
+            }).eq("seller_id",renewingSub.user_id).eq("provider_subscription_id",renewingSub.provider_subscription_code);
+          }
         }
       }
     }
