@@ -13,7 +13,6 @@ Set these as Supabase Edge Function secrets, never as `NEXT_PUBLIC_*` variables 
 
 - `PAYSTACK_MODE=test`
 - `PAYSTACK_SECRET_KEY` = Paystack test secret key (`sk_test_...`)
-- `PAYSTACK_WEBHOOK_SECRET` = test webhook signing secret (`whsec_...`)
 - `PAYSTACK_PLUS_MONTHLY_PLAN_CODE` = test plan code for NGN 20,000 billed monthly
 - `PAYSTACK_PLUS_ANNUAL_PLAN_CODE` = test plan code for NGN 200,000 billed yearly
 - `VANTORA_SITE_URL=https://channelguard-next.vercel.app`
@@ -48,7 +47,7 @@ Configure the webhook in the Paystack **test** dashboard. Subscribe to at least 
 ## Deployment order
 
 1. Add the test secrets and create the two test subscription plans in Paystack.
-2. Deploy the three Supabase Edge Functions with the JWT settings shown above.
+2. Deploy all four Supabase Edge Functions with the JWT settings shown above.
 3. Register the webhook URL in Paystack test mode.
 4. Deploy the Next.js repository to Vercel.
 5. Run test payments and test subscription lifecycle events before considering live mode.
