@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import {useEffect,useState} from "react";
 import {getSupabaseBrowserClient} from "@/lib/supabase/client";
 export type PublicDemand={id:string;title:string;category:string;market:string|null;budget_min:number|null;budget_max:number|null;currency:string|null;urgency:string;created_at:string};
@@ -24,12 +25,12 @@ export default function DemandBoardClient({requests}:{requests:PublicDemand[]}){
  }
  const money=(amount:number|null,currency:string|null)=>amount===null?"Not specified":`${currency||""} ${Number(amount).toLocaleString()}`;
  return <main className="demandBoardPage">
-  <nav className="nav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="navLinks"><a href="/discover">Explore offers</a><a href="/dashboard">Workspace</a><a className="navCta" href="/auth">Join VANTORA ↗</a></div></nav>
+  <nav className="nav"><Link className="brand" href="/">VANTORA<span className="brandMark">✦</span></Link><div className="navLinks"><a href="/discover">Explore offers</a><a href="/dashboard">Workspace</a><a className="navCta" href="/auth">Join VANTORA ↗</a></div></nav>
   <header className="demandBoardHero"><span className="eyebrow">PUBLIC BUYER DEMAND</span><h1>See what people<br/><span>are looking for.</span></h1><p>These buyers chose to share a limited version of their request publicly. Their identity and full request details stay private until a connection is made.</p><a className="secondaryButton" href="/auth?next=%2Fdashboard">Post what you need ↗</a></header>
   {userId&&listings.length>0&&<section className="demandRespondBar"><label>Respond using your published offer<select value={selectedListing} onChange={e=>setSelectedListing(e.target.value)}>{listings.map(item=><option value={item.id} key={item.id}>{item.title}</option>)}</select></label></section>}
   {userId&&listings.length===0&&<p className="emptyState demandEmpty">You need a published offer before you can respond. <a href="/dashboard">Publish an offer in your workspace ↗</a></p>}
   <section className="publicDemandGrid">{requests.length?requests.map(request=><article className="publicDemandCard" key={request.id}><span className="eyebrow">{request.category}</span><h2>{request.title}</h2><p>{request.market||"Market flexible"} · {request.urgency.replaceAll("_"," ")}</p><dl><div><dt>Budget from</dt><dd>{money(request.budget_min,request.currency)}</dd></div><div><dt>Budget up to</dt><dd>{money(request.budget_max,request.currency)}</dd></div></dl><small>Shared {new Date(request.created_at).toLocaleDateString()}</small>{connected.includes(request.id)?<span className="demandConnected">Introduction sent</span>:<button className="primaryButton" type="button" disabled={busy===request.id||!!busy} onClick={()=>void respond(request)}>{busy===request.id?"Checking fit…":userId?"Introduce my offer":"Sign in to respond"}</button>}</article>):<div className="emptyState wide">No public buyer requests yet. Buyers can choose to share a limited version of their request when they post it. <a href="/auth">Join VANTORA ↗</a></div>}</section>
   {message&&<p className="formMessage demandBoardMessage" role="status">{message}</p>}
-  <footer><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><span>Where demand meets business.</span></footer>
+  <footer><Link className="brand" href="/">VANTORA<span className="brandMark">✦</span></Link><span>Where demand meets business.</span></footer>
  </main>;
 }
