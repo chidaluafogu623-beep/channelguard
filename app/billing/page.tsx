@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {getSupabaseBrowserClient} from "@/lib/supabase/client";
 
@@ -60,7 +61,7 @@ export default function BillingPage(){
  const money=(minor:number,currency:string)=>new Intl.NumberFormat("en-NG",{style:"currency",currency,maximumFractionDigits:2}).format(Number(minor)/100);
 
  return <main className="pricingPage billingPage">
-  <nav className="nav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="navLinks"><a href="/dashboard">Workspace</a><a href="/pricing">Plans</a><a href="/discover">Explore</a></div></nav>
+  <nav className="nav"><Link className="brand" href="/">VANTORA<span className="brandMark">✦</span></Link><div className="navLinks"><a href="/dashboard">Workspace</a><a href="/pricing">Plans</a><a href="/discover">Explore</a></div></nav>
   <section className="pricingHero"><span className="eyebrow">ACCOUNT & PAYMENTS</span><h1>Billing and <span>subscriptions.</span></h1><p>Manage campaign payments, VANTORA Plus and your transaction history.</p>{email&&<small>{email}</small>}</section>
   <section className="billingContent">
    <div className="billingStatus"><strong>Test mode preparation</strong><span>Real payments are disabled. Test checkout will remain closed until an adult-managed Paystack account and test credentials are configured.</span></div>
@@ -78,6 +79,6 @@ export default function BillingPage(){
    </section>
    {message&&<p className="formMessage" role="status">{message}</p>}
   </section>
-  <footer><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><span>Where demand meets business.</span></footer>
+  <footer><Link className="brand" href="/">VANTORA<span className="brandMark">✦</span></Link><span>Where demand meets business.</span></footer>
  </main>;
 }
