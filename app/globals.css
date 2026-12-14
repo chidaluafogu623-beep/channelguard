@@ -30,3 +30,4 @@ footer{max-width:1240px;border-color:#e4e1d9}
 .subscriptionSummary span{font-weight:700;color:#94713e}
 @media(max-width:850px){.campaignSection{grid-template-columns:1fr;padding:0 20px;margin-top:20px}}
 @media(max-width:520px){.campaignBudgetFields{grid-template-columns:1fr}}
+.fieldHint{display:block;margin-top:6px;color:var(--muted);font-size:11px;line-height:1.6;font-weight:400}
