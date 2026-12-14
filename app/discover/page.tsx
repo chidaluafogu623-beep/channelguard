@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Discover products and services", des
 export default async function DiscoverPage() {
   const supabase = getSupabaseBrowserClient();
   const { data, error } = await supabase.from("listings")
-    .select("id,title,description,category,price,currency,target_market,checkout_url")
+    .select("id,title,description,category,price,currency,target_market,image_url,checkout_url")
     .eq("status", "published")
     .order("created_at", { ascending: false })
     .limit(100);
