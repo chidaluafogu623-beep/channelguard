@@ -129,13 +129,22 @@ Deno.serve(async(req:Request)=>{
           const periodDays=tx.billing_period==="annual"?365:30;
           const start=new Date();
           const nextDate=data.next_payment_date?new Date(data.next_payment_date):new Date(start.getTime()+periodDays*86400000);
-          await admin.from("billing_subscriptions").upsert({
+          const billingSubValues={
             user_id:tx.user_id,provider:"paystack",provider_customer_code:customerCode,
             provider_subscription_code:data.subscription_code,provider_email_token:data.email_token||null,
             provider_plan_code:planCode,billing_period:tx.billing_period,amount_minor:tx.amount_minor,currency:"NGN",
             status:tx.status==="paid"?"active":"pending",current_period_start:start.toISOString(),
             current_period_end:nextDate.toISOString(),last_payment_reference:tx.status==="paid"?tx.reference:null,updated_at:new Date().toISOString()
-          },{onConflict:"provider_subscription_code"});
+          };
+          const {data:existingBillingSub}=await admin.from("billing_subscriptions").select("id")
+            .eq("user_id",tx.user_id).eq("billing_period",tx.billing_period)
+            .is("provider_subscription_code",null).in("status",["pending","expired"])
+            .order("created_at",{ascending:false}).limit(1).maybeSingle();
+          if(existingBillingSub){
+            await admin.from("billing_subscriptions").update(billingSubValues).eq("id",existingBillingSub.id);
+          }else{
+            await admin.from("billing_subscriptions").upsert(billingSubValues,{onConflict:"provider_subscription_code"});
+          }
           const {data:existingSellerSub}=await admin.from("seller_subscriptions").select("id")
             .eq("seller_id",tx.user_id).eq("plan_code","plus").eq("provider","paystack")
             .is("provider_subscription_id",null).order("created_at",{ascending:false}).limit(1).maybeSingle();
