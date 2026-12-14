@@ -11,10 +11,12 @@ export default function AuthCallbackPage() {
 
   useEffect(() => {
     let active = true;
+    let finishing = false;
     const supabase = getSupabaseBrowserClient();
 
-    async function finish(session: Awaited<ReturnType<typeof supabase.auth.getSession>>["data"]["session"]) {
-      if (!session || !active) return;
+    async function finish(session: import("@supabase/supabase-js").Session | null) {
+      if (!session || !active || finishing) return;
+      finishing = true;
       const metadata = session.user.user_metadata ?? {};
       const displayName =
         metadata.display_name ||
@@ -23,11 +25,19 @@ export default function AuthCallbackPage() {
         session.user.email?.split("@")[0] ||
         "Member";
 
-      await supabase.from("profiles").upsert({
-        id: session.user.id,
-        display_name: displayName,
-        account_type: "both",
-      });
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", session.user.id)
+        .maybeSingle();
+
+      if (!profile) {
+        await supabase.from("profiles").insert({
+          id: session.user.id,
+          display_name: displayName,
+          account_type: "both",
+        });
+      }
 
       if (active) {
         setMessage("Signed in. Opening your VANTORA account…");
