@@ -19,6 +19,7 @@ export default function DashboardClient(){
  const [sidebarOpen,setSidebarOpen]=useState(false);
  const [userId,setUserId]=useState("");
  const [email,setEmail]=useState("");
+ const [requestedPlan,setRequestedPlan]=useState("campaign_access");
  const [listings,setListings]=useState<Listing[]>([]);
  const [clickCounts,setClickCounts]=useState<Record<string,number>>({});
  const [requests,setRequests]=useState<Request[]>([]);
@@ -62,6 +63,9 @@ export default function DashboardClient(){
   const {data:{user}}=await sb.auth.getUser();
   if(!user){router.replace("/auth");return;}
   setUserId(user.id);setEmail(user.email||"");
+  const {data:profile,error:profileError}=await sb.from("profiles").select("requested_plan").eq("id",user.id).maybeSingle();
+  if(profileError)throw profileError;
+  setRequestedPlan(profile?.requested_plan||"campaign_access");
   const [l,r,m,sellerSales,buyerSales,camps,subs,notificationsResult]=await Promise.all([
    sb.from("listings").select("id,title,category,status,price,currency,target_market,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("buyer_requests").select("id,title,category,status,market,created_at").eq("buyer_id",user.id).order("created_at",{ascending:false}),
@@ -170,7 +174,7 @@ export default function DashboardClient(){
   <div id="workspace-menu" className="workspaceMenu" hidden={!sidebarOpen}>
    <a href="/dashboard" onClick={()=>setSidebarOpen(false)}>Overview</a>
    <a href="/discover" onClick={()=>setSidebarOpen(false)}>Discover offers</a>
-   <a href="/pricing" onClick={()=>setSidebarOpen(false)}>Plans & pricing</a>
+   <details className="workspaceMenuGroup"><summary>Subscription</summary><div><span className="workspacePlanName">{requestedPlan==="plus"?"VANTORA Plus":requestedPlan==="enterprise"?"Enterprise":"Campaign access"}</span><small>{requestedPlan==="plus"||requestedPlan==="enterprise"?"Selected plan · not active until billing opens":"Pay-as-you-go access"}</small><a href="/pricing" onClick={()=>setSidebarOpen(false)}>View plans & pricing</a></div></details>
    <a href="/dashboard#campaign-workspace" onClick={()=>setSidebarOpen(false)}>Campaign workspace</a>
    <button type="button" onClick={()=>{setSidebarOpen(false);void signOut();}}>Sign out</button>
   </div>
