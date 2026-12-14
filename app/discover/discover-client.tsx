@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -59,8 +60,8 @@ export default function DiscoverClient({ offers, sponsored, trackingBase }: { of
   }, [offers, search, category, market, sort]);
 
   return <main className="discoverShell">
-    <nav className="nav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="navLinks"><a href="/dashboard">Workspace</a><a href="/demand">Buyer demand</a><a className="navCta" href="/auth">Join</a></div></nav>
-    <section className="dashIntro"><span className="eyebrow">VANTORA DISCOVERY</span><h1>Discover offers that fit what you need.</h1><p>Search published offers by keyword, category and market. If you can't find what you need, post a buyer request and let relevant businesses respond.</p><a className="primaryButton" href="/auth">Post what you're looking for ↗</a></section>
+    <nav className="nav"><Link className="brand" href="/">VANTORA<span className="brandMark">✦</span></Link><div className="navLinks"><a href="/dashboard">Workspace</a><a href="/demand">Buyer demand</a><a className="navCta" href="/auth">Join</a></div></nav>
+    <section className="dashIntro"><span className="eyebrow">VANTORA DISCOVERY</span><h1>Discover offers that fit what you need.</h1><p>Search published offers by keyword, category and market. If you can&apos;t find what you need, post a buyer request and let relevant businesses respond.</p><a className="primaryButton" href="/auth">Post what you&apos;re looking for ↗</a></section>
     <section className="discoverTools" aria-label="Filter offers">
       <label className="discoverSearch">Search offers<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Try a product, service or keyword"/></label>
       <label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All categories</option>{categories.map(x=><option key={x} value={x}>{x}</option>)}</select></label>
@@ -70,6 +71,6 @@ export default function DiscoverClient({ offers, sponsored, trackingBase }: { of
     {sponsoredFiltered.length>0&&<section className="sponsoredDiscovery"><div className="sponsoredDiscoveryHead"><div><span className="eyebrow">VANTORA CAMPAIGNS</span><h2>Featured for your discovery</h2><p>Paid placements from approved campaigns. Sponsored offers are labelled clearly.</p></div><span className="sponsoredLabel">SPONSORED</span></div><div className="listingGrid">{sponsoredFiltered.map(item=><article className="listingCard sponsoredListing" key={item.campaign_id}><span className="sponsoredTag">Sponsored · {item.category}</span>{item.image_url&&<img className="listingImage" src={item.image_url} alt={item.title} loading="lazy" referrerPolicy="no-referrer"/>}<h2>{item.title}</h2><p>{item.description}</p><small>{item.target_market||"Market not specified"}</small><a className="textLink" href={`/offer/${item.listing_id}`}>View offer details ↗</a>{item.price!==null&&<strong>{item.currency||""} {item.price.toLocaleString()}</strong>}{item.checkout_url&&<a className="primaryButton" onClick={()=>{void recordSponsoredClick(item.campaign_id);}} href={trackingBase?trackingBase+"/functions/v1/track-checkout?listing_id="+encodeURIComponent(item.listing_id):item.checkout_url} target="_blank" rel="noreferrer">Visit seller checkout ↗</a>}</article>)}</div></section>}
     <div className="discoverCount">{filtered.length} {filtered.length===1?"offer":"offers"} found</div>
     <section className="listingGrid">{filtered.length?filtered.map(item=><article className="listingCard" key={item.id}><span className="eyebrow">{item.category}</span><h2>{item.title}</h2><p>{item.description}</p><small>{item.target_market||"Market not specified"}</small><a className="textLink" href={`/offer/${item.id}`}>View offer details ↗</a>{item.price!==null&&<strong>{item.currency||""} {item.price.toLocaleString()}</strong>}{item.checkout_url&&<a className="primaryButton" href={trackingBase?trackingBase+"/functions/v1/track-checkout?listing_id="+encodeURIComponent(item.id):item.checkout_url} target="_blank" rel="noreferrer">Visit seller checkout ↗</a>}</article>):<div className="emptyState wide">{offers.length?"No offers match those filters. Try a broader search or post a buyer request.":"No published offers are available yet. Be among the first to publish an offer, or post a request so businesses can respond."}<p><a className="textLink" href="/auth">Post what you need ↗</a></p></div>}</section>
-    <footer><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><span>Where demand meets business.</span></footer>
+    <footer><Link className="brand" href="/">VANTORA<span className="brandMark">✦</span></Link><span>Where demand meets business.</span></footer>
   </main>;
 }
