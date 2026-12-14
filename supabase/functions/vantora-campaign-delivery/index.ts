@@ -77,6 +77,25 @@ Deno.serve(async (req: Request) => {
         created = data ?? [];
       }
       if (created.length) {
+        const notificationRows = created.flatMap(match => [
+          {
+            user_id: match.buyer_id,
+            notification_type: "new_match",
+            title: "A business responded to your request",
+            body: `A VANTORA campaign introduced "${listing.title}" for your buyer request. Review the offer in your workspace.`,
+            href: "/dashboard",
+          },
+          {
+            user_id: campaign.seller_id,
+            notification_type: "new_match",
+            title: "A campaign found a relevant buyer",
+            body: `Your campaign introduced "${listing.title}" to a buyer with a matching open request. Review the connection in your workspace.`,
+            href: "/dashboard",
+          },
+        ]);
+        const { error: notificationsError } = await db.from("user_notifications").insert(notificationRows);
+        if (notificationsError) throw notificationsError;
+
         const { error: recipientsError } = await db.from("campaign_delivery_recipients").upsert(
           created.map(m => ({
             campaign_id: campaign.id, seller_id: campaign.seller_id,
