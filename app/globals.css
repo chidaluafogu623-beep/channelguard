@@ -19,3 +19,14 @@ footer{max-width:1240px;border-color:#e4e1d9}
 @media(max-width:700px){.nav{padding:0 20px}.brand{font-size:18px}.navLinks{gap:10px}.navCta{padding:11px 13px;font-size:11px}.hero{padding:78px 20px 62px}.hero h1{letter-spacing:-2.8px}.pricingCards{grid-template-columns:1fr}.pricingPreview{padding:65px 20px}.section{padding:68px 20px}}
 
 .pricingPage{min-height:100vh}.pricingHero{max-width:900px;margin:auto;text-align:center;padding:90px 24px 45px}.pricingHero h1{font-size:clamp(38px,6vw,64px);letter-spacing:-3px;line-height:1.05;margin:18px 0}.pricingHero h1 span{color:#a7854e}.pricingHero p{max-width:700px;margin:0 auto;color:var(--muted);line-height:1.8;font-size:15px}.pricingGrid{max-width:1180px;margin:0 auto;padding:20px 28px 60px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.planCard{background:white;border:1px solid var(--line);border-radius:9px;padding:28px;display:flex;flex-direction:column;align-items:flex-start}.planCard h2{font-size:24px;margin:17px 0 8px}.planCard>p{font-size:13px;line-height:1.8;color:var(--muted);min-height:70px}.planCard ul{padding-left:18px;margin:10px 0 28px;color:var(--muted);font-size:12px;line-height:2.1}.planCard .primaryButton,.planCard .secondaryButton{margin-top:auto}.planCard.featuredPlan{background:#14233d;color:white;border-color:#14233d}.planCard.featuredPlan>p,.planCard.featuredPlan ul{color:#c5ceda}.planCard.featuredPlan .eyebrow{color:#d5bd91}.planCard .secondaryButton{color:#14233d;border:1px solid #d8dce5;padding:13px 18px;border-radius:7px;text-decoration:none;font-weight:700}.pricingFootnote{max-width:760px;margin:0 auto 80px;padding:25px;text-align:center;border:1px solid var(--line);border-radius:9px;background:#fff}.pricingFootnote strong{font-size:15px}.pricingFootnote p{font-size:13px;line-height:1.8;color:var(--muted)}@media(max-width:850px){.pricingGrid{grid-template-columns:1fr;max-width:560px}.planCard>p{min-height:0}.pricingHero{padding-top:65px}}
+
+/* VANTORA campaign workspace */
+.campaignSection{max-width:1240px;margin:28px auto 0;padding:0 28px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.campaignIntro{font-size:13px;line-height:1.8;color:var(--muted);margin:8px 0 20px}
+.campaignSection .dashPanel{min-width:0}
+.campaignBudgetFields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.subscriptionSummary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 16px;margin:14px 0 18px;border:1px solid var(--line);border-radius:8px;background:#f8f7f3;font-size:12px}
+.subscriptionSummary strong{color:var(--ink)}
+.subscriptionSummary span{font-weight:700;color:#94713e}
+@media(max-width:850px){.campaignSection{grid-template-columns:1fr;padding:0 20px;margin-top:20px}}
+@media(max-width:520px){.campaignBudgetFields{grid-template-columns:1fr}}
