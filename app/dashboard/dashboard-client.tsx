@@ -9,6 +9,7 @@ type Request={id:string;title:string;category:string;status:string;market:string
 type MatchOffer={listing_id:string;seller_id:string;title:string;description:string;category:string;price:number|null;currency:string|null;target_market:string|null;checkout_url:string|null;match_reason:string};
 type SellerMatch={id:string;buyer_request_id:string;listing_id:string;buyer_id:string;status:string;created_at:string;buyer_requests:{title:string;details:string;category:string;budget_min:number|null;budget_max:number|null;currency:string|null;market:string|null;urgency:string;status:string}|null};
 type SaleReport={id:string;match_id:string;listing_id:string;seller_id:string;buyer_id:string;order_value:number;currency:string;status:string;seller_note:string|null;created_at:string};
+type DemandOpportunity={buyer_request_id:string;buyer_id:string;title:string;details:string;category:string;budget_min:number|null;budget_max:number|null;currency:string|null;market:string|null;urgency:string;created_at:string;match_reason:string};
 type Campaign={id:string;campaign_name:string;listing_id:string;objective:string;target_market:string|null;budget_amount:number;currency:string;duration_days:number;status:string;payment_status:string;created_at:string};
 type Subscription={plan_code:string;status:string;current_period_end:string|null;cancel_at_period_end:boolean};
 
@@ -36,6 +37,8 @@ export default function DashboardClient(){
  const [saleCurrency,setSaleCurrency]=useState("NGN");
  const [saleNote,setSaleNote]=useState("");
  const [matchResults,setMatchResults]=useState<Record<string,MatchOffer[]>>({});
+ const [demandResults,setDemandResults]=useState<Record<string,DemandOpportunity[]>>({});
+ const [demandLoading,setDemandLoading]=useState<string|null>(null);
  const [matching,setMatching]=useState<string|null>(null);
  const [tab,setTab]=useState<"listing"|"request">("listing");
  const [message,setMessage]=useState("");
@@ -114,6 +117,19 @@ export default function DashboardClient(){
   catch(e){setMessage(e instanceof Error?e.message:"Could not search for matches.");}
   finally{setMatching(null);}
  }
+ async function findBuyerDemand(listingId:string){
+  setDemandLoading(listingId);setMessage("");
+  try{const sb=getSupabaseBrowserClient();const {data,error}=await sb.rpc("find_buyer_demand_matches",{p_listing_id:listingId});if(error)throw error;setDemandResults(prev=>({...prev,[listingId]:(data||[]) as DemandOpportunity[]}));if(!data?.length)setMessage("No open buyer requests match this offer yet. New requests will appear as buyers join.");}
+  catch(e){setMessage(e instanceof Error?e.message:"Could not load buyer opportunities.");}
+  finally{setDemandLoading(null);}
+ }
+ async function connectToBuyer(offer:Listing,opportunity:DemandOpportunity){
+  setMessage("");const sb=getSupabaseBrowserClient();
+  const {error}=await sb.from("matches").insert({buyer_request_id:opportunity.buyer_request_id,listing_id:offer.id,buyer_id:opportunity.buyer_id,seller_id:userId,match_reason:opportunity.match_reason});
+  if(error){setMessage(error.code==="23505"?"You have already responded to this buyer request.":error.message);return;}
+  setMessage("Your offer has been introduced to this buyer. They can review the match in their workspace.");
+  setDemandResults(prev=>({...prev,[offer.id]:(prev[offer.id]||[]).filter(x=>x.buyer_request_id!==opportunity.buyer_request_id)}));await load();
+ }
  async function connectToSeller(requestId:string,offer:MatchOffer){
   setMessage("");const sb=getSupabaseBrowserClient();
   const {error}=await sb.from("matches").insert({buyer_request_id:requestId,listing_id:offer.listing_id,buyer_id:userId,seller_id:offer.seller_id,match_reason:offer.match_reason});
@@ -164,7 +180,9 @@ export default function DashboardClient(){
     {listings.length?listings.map(x=><article className="activityItem" key={x.id}><strong>{x.title}</strong><span>{x.category} · {x.status}</span><small>Checkout clicks in last 30 days: {clickCounts[x.id]??0}</small>{x.status==="draft"||x.status==="paused"?<button className="miniAction" onClick={()=>setListingStatus(x.id,"published")}>Publish offer</button>:x.status==="published"?<button className="miniAction" onClick={()=>setListingStatus(x.id,"paused")}>Pause offer</button>:null}</article>):<p className="emptyState">No offers yet.</p>}
     <h3 className="activityHeading">Buyer requests ({requests.length})</h3>
     {requests.length?requests.map(x=><article className="activityItem" key={x.id}><strong>{x.title}</strong><span>{x.category} · {x.status}</span>{x.status!=="closed"&&<><button className="miniAction" disabled={matching===x.id} onClick={()=>findMatches(x.id)}>{matching===x.id?"Searching…":"Find matching offers"}</button><button className="miniAction mutedAction" onClick={()=>closeRequest(x.id)}>Close request</button></>}{matchResults[x.id]?.map(offer=><div className="matchCard" key={offer.listing_id}><strong>{offer.title}</strong><span>{offer.category} · {offer.target_market||"Market not specified"}</span><p>{offer.description}</p>{offer.price!==null&&<b>{offer.currency||""} {offer.price}</b>}<small>{offer.match_reason}</small><button className="miniAction" onClick={()=>connectToSeller(x.id,offer)}>Connect with seller</button></div>)}</article>):<p className="emptyState">No requests yet.</p>}
-    <h3 className="activityHeading">Buyer connections ({sellerMatches.length})</h3>
+    <h3 className="activityHeading">Find buyers for your published offers</h3>
+{listings.filter(item=>item.status==="published").map(offer=><article className="activityItem" key={offer.id}><strong>{offer.title}</strong><span>{offer.category} · {offer.target_market||"All markets"}</span><button className="miniAction" disabled={demandLoading===offer.id} onClick={()=>findBuyerDemand(offer.id)}>{demandLoading===offer.id?"Finding buyers…":"Find matching buyer requests"}</button>{demandResults[offer.id]?.map(opportunity=><div className="matchCard" key={opportunity.buyer_request_id}><strong>{opportunity.title}</strong><span>{opportunity.market||"Market flexible"} · {opportunity.urgency.replaceAll("_"," ")}</span><p>{opportunity.details}</p><small>{opportunity.budget_max!==null?("Budget up to "+(opportunity.currency||"")+" "+Number(opportunity.budget_max).toLocaleString()):"Budget not specified"} · {opportunity.match_reason}</small><button className="miniAction" onClick={()=>connectToBuyer(offer,opportunity)}>Introduce my offer</button></div>)}</article>)}
+<h3 className="activityHeading">Buyer connections ({sellerMatches.length})</h3>
     {sellerMatches.length?sellerMatches.map(match=><article className="activityItem leadCard" key={match.id}><span className="eyebrow">MATCHED BUYER REQUEST</span><strong>{match.buyer_requests?.title||"Buyer request"}</strong><span>{match.buyer_requests?.category||"Category not specified"} · {match.buyer_requests?.market||"Market not specified"}</span><p>{match.buyer_requests?.details||"The buyer has shared a request. Open the connection to review the details."}</p><small>{match.buyer_requests?.budget_max!=null?`Budget up to ${match.buyer_requests.currency||""} ${Number(match.buyer_requests.budget_max).toLocaleString()}`:"Buyer budget not specified"} · {match.buyer_requests?.urgency?.replaceAll("_"," ")||"Flexible timing"}</small><span>Connection status: {match.status}</span>{match.status==="suggested"&&<button className="miniAction" onClick={()=>updateMatchStatus(match.id,"viewed")}>Mark as viewed</button>}{match.status!=="contacted"&&match.status!=="dismissed"&&<button className="miniAction" onClick={()=>updateMatchStatus(match.id,"contacted")}>Mark as contacted</button>}{match.status!=="dismissed"&&<button className="miniAction mutedAction" onClick={()=>updateMatchStatus(match.id,"dismissed")}>Dismiss</button>}{!saleReports.some(s=>s.match_id===match.id)&&<button className="miniAction" onClick={()=>setSaleFormMatch(saleFormMatch===match.id?null:match.id)}>Report a completed order</button>}{saleFormMatch===match.id&&<form className="saleForm" onSubmit={reportSale}><label>Order amount<input type="number" min="0" step="0.01" value={saleAmount} onChange={e=>setSaleAmount(e.target.value)} required/></label><label>Currency<input maxLength={3} value={saleCurrency} onChange={e=>setSaleCurrency(e.target.value.toUpperCase().slice(0,3))} required/></label><label>Optional note<input value={saleNote} onChange={e=>setSaleNote(e.target.value)} maxLength={500}/></label><button className="miniAction" type="submit">Submit sale report</button></form>}</article>):<p className="emptyState">No buyer connections yet.</p>}
     <h3 className="activityHeading">Sale reports ({saleReports.length})</h3>
     {saleReports.length?saleReports.map(sale=><article className="activityItem" key={sale.id}><strong>{sale.currency} {Number(sale.order_value).toLocaleString()}</strong><span>Status: {sale.status.replace("_"," ")}</span>{sale.seller_note&&<small>{sale.seller_note}</small>}{sale.buyer_id===userId&&sale.status==="seller_reported"&&<div className="inlineActions"><button className="miniAction" onClick={()=>reviewSale(sale.id,"buyer_confirmed")}>Confirm sale</button><button className="miniAction mutedAction" onClick={()=>reviewSale(sale.id,"disputed")}>Dispute</button></div>}</article>):<p className="emptyState">No sale reports yet.</p>}
