@@ -21,7 +21,7 @@ export async function generateMetadata({params}:{params:Promise<{id:string}>}):P
 }
 export default async function OfferPage({params}:{params:Promise<{id:string}>}){
  const {id}=await params;const offer=await getOffer(id);if(!offer)notFound();
- const checkout=offer.checkout_url?(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/track-checkout?listing_id=${encodeURIComponent(offer.id)}`):null;
+ const checkout=offer.checkout_url?(process.env.NEXT_PUBLIC_SUPABASE_URL?`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/track-checkout?listing_id=${encodeURIComponent(offer.id)}`:offer.checkout_url):null;
  const canonical=`${siteUrl}/offer/${offer.id}`;
  return <main className="publicOfferPage">
   <nav className="nav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="navLinks"><a href="/discover">Explore offers</a><a href="/demand">Buyer demand</a><a className="navCta" href="/auth">Join VANTORA ↗</a></div></nav>
