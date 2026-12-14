@@ -14,6 +14,24 @@ export default function AuthForm() {
   const [message,setMessage] = useState("");
   const [busy,setBusy] = useState(false);
 
+  async function continueWithGoogle() {
+    setBusy(true); setMessage("");
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: "https://channelguard-next.vercel.app/auth/callback",
+          queryParams: { access_type: "online", prompt: "select_account" },
+        },
+      });
+      if (error) throw error;
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Google sign-in could not start.");
+      setBusy(false);
+    }
+  }
+
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setMessage("");
     try {
@@ -35,5 +53,5 @@ export default function AuthForm() {
     finally { setBusy(false); }
   }
 
-  return <section className="authCard"><span className="eyebrow">YOUR VANTORA ACCOUNT</span><h1>{mode==="signup"?"Join the network":"Welcome back"}</h1><p>Use one account to discover offers or prepare your business for customer acquisition.</p><form onSubmit={submit} className="stackForm">{mode==="signup"&&<label>Your name<input value={name} onChange={e=>setName(e.target.value)} required minLength={2}/></label>}<label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} autoComplete={mode==="signup"?"new-password":"current-password"}/></label>{mode==="signup"&&<label>I am here as<select value={accountType} onChange={e=>setAccountType(e.target.value)}><option value="both">Buyer and seller</option><option value="buyer">Buyer</option><option value="seller">Seller</option></select></label>}<button className="primaryButton" disabled={busy}>{busy?"Please wait…":mode==="signup"?"Create account":"Sign in"}</button></form>{message&&<p className="formMessage" role="status">{message}</p>}<button className="textButton" onClick={()=>{setMode(mode==="signup"?"signin":"signup");setMessage("");}}>{mode==="signup"?"Already registered? Sign in":"New to VANTORA? Create an account"}</button></section>;
+  return <section className="authCard"><span className="eyebrow">YOUR VANTORA ACCOUNT</span><h1>{mode==="signup"?"Join the network":"Welcome back"}</h1><p>Use one account to discover offers or prepare your business for customer acquisition.</p><button type="button" className="secondaryButton" onClick={continueWithGoogle} disabled={busy}>{busy?"Please wait…":"Continue with Google"}</button><div className="authDivider"><span>OR USE EMAIL</span></div><form onSubmit={submit} className="stackForm">{mode==="signup"&&<label>Your name<input value={name} onChange={e=>setName(e.target.value)} required minLength={2}/></label>}<label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} autoComplete={mode==="signup"?"new-password":"current-password"}/></label>{mode==="signup"&&<label>I am here as<select value={accountType} onChange={e=>setAccountType(e.target.value)}><option value="both">Buyer and seller</option><option value="buyer">Buyer</option><option value="seller">Seller</option></select></label>}<button className="primaryButton" disabled={busy}>{busy?"Please wait…":mode==="signup"?"Create account":"Sign in"}</button></form>{message&&<p className="formMessage" role="status">{message}</p>}<button className="textButton" onClick={()=>{setMode(mode==="signup"?"signin":"signup");setMessage("");}}>{mode==="signup"?"Already registered? Sign in":"New to VANTORA? Create an account"}</button></section>;
 }
