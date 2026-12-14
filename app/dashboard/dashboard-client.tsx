@@ -51,7 +51,7 @@ export default function DashboardClient(){
   ]);
   if(l.error)throw l.error;if(r.error)throw r.error;if(m.error)throw m.error;if(sellerSales.error)throw sellerSales.error;if(buyerSales.error)throw buyerSales.error;
   setListings((l.data||[]) as Listing[]);setRequests((r.data||[]) as Request[]);setSellerMatches((m.data||[]) as SellerMatch[]);
-  const counts=await Promise.all((l.data||[]).map(async item=>{const {data,error}=await sb.rpc("get_listing_checkout_clicks",{p_listing_id:item.id});return [item.id,error?0:Number(data||0)] as const;}));setClickCounts(Object.fromEntries(counts));
+  const {data:counts,error:countsError}=await sb.from("seller_checkout_click_counts").select("listing_id,checkout_clicks_30d");if(countsError)throw countsError;setClickCounts(Object.fromEntries((counts||[]).map(item=>[item.listing_id,Number(item.checkout_clicks_30d||0)])));
   const sales=[...(sellerSales.data||[]),...(buyerSales.data||[])];setSaleReports(Array.from(new Map(sales.map(s=>[s.id,s])).values()) as SaleReport[]);
  }
  useEffect(()=>{load().catch(e=>setMessage(e.message));},[]);
