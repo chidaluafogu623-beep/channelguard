@@ -15,6 +15,7 @@ export default function DashboardClient(){
  const [userId,setUserId]=useState("");
  const [email,setEmail]=useState("");
  const [listings,setListings]=useState<Listing[]>([]);
+ const [clickCounts,setClickCounts]=useState<Record<string,number>>({});
  const [requests,setRequests]=useState<Request[]>([]);
  const [sellerMatches,setSellerMatches]=useState<SellerMatch[]>([]);
  const [saleReports,setSaleReports]=useState<SaleReport[]>([]);
@@ -50,6 +51,7 @@ export default function DashboardClient(){
   ]);
   if(l.error)throw l.error;if(r.error)throw r.error;if(m.error)throw m.error;if(sellerSales.error)throw sellerSales.error;if(buyerSales.error)throw buyerSales.error;
   setListings((l.data||[]) as Listing[]);setRequests((r.data||[]) as Request[]);setSellerMatches((m.data||[]) as SellerMatch[]);
+  const counts=await Promise.all((l.data||[]).map(async item=>{const {data,error}=await sb.rpc("get_listing_checkout_clicks",{p_listing_id:item.id});return [item.id,error?0:Number(data||0)] as const;}));setClickCounts(Object.fromEntries(counts));
   const sales=[...(sellerSales.data||[]),...(buyerSales.data||[])];setSaleReports(Array.from(new Map(sales.map(s=>[s.id,s])).values()) as SaleReport[]);
  }
  useEffect(()=>{load().catch(e=>setMessage(e.message));},[]);
@@ -123,7 +125,7 @@ export default function DashboardClient(){
    </div>
    <div className="dashPanel">
     <h2>Your activity</h2><h3>Business offers ({listings.length})</h3>
-    {listings.length?listings.map(x=><article className="activityItem" key={x.id}><strong>{x.title}</strong><span>{x.category} · {x.status}</span>{x.status==="draft"||x.status==="paused"?<button className="miniAction" onClick={()=>setListingStatus(x.id,"published")}>Publish offer</button>:x.status==="published"?<button className="miniAction" onClick={()=>setListingStatus(x.id,"paused")}>Pause offer</button>:null}</article>):<p className="emptyState">No offers yet.</p>}
+    {listings.length?listings.map(x=><article className="activityItem" key={x.id}><strong>{x.title}</strong><span>{x.category} · {x.status}</span><small>Checkout clicks in last 30 days: {clickCounts[x.id]??0}</small>{x.status==="draft"||x.status==="paused"?<button className="miniAction" onClick={()=>setListingStatus(x.id,"published")}>Publish offer</button>:x.status==="published"?<button className="miniAction" onClick={()=>setListingStatus(x.id,"paused")}>Pause offer</button>:null}</article>):<p className="emptyState">No offers yet.</p>}
     <h3 className="activityHeading">Buyer requests ({requests.length})</h3>
     {requests.length?requests.map(x=><article className="activityItem" key={x.id}><strong>{x.title}</strong><span>{x.category} · {x.status}</span>{x.status!=="closed"&&<><button className="miniAction" disabled={matching===x.id} onClick={()=>findMatches(x.id)}>{matching===x.id?"Searching…":"Find matching offers"}</button><button className="miniAction mutedAction" onClick={()=>closeRequest(x.id)}>Close request</button></>}{matchResults[x.id]?.map(offer=><div className="matchCard" key={offer.listing_id}><strong>{offer.title}</strong><span>{offer.category} · {offer.target_market||"Market not specified"}</span><p>{offer.description}</p>{offer.price!==null&&<b>{offer.currency||""} {offer.price}</b>}<small>{offer.match_reason}</small><button className="miniAction" onClick={()=>connectToSeller(x.id,offer)}>Connect with seller</button></div>)}</article>):<p className="emptyState">No requests yet.</p>}
     <h3 className="activityHeading">Buyer connections ({sellerMatches.length})</h3>
