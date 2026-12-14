@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ChannelGuard — Find customers, measure real sales",
-  description: "A buyer-demand network connecting customer requests with relevant businesses.",
+  title: "VANTORA — Where demand meets business",
+  description: "A premium customer-acquisition network connecting real buyer demand with relevant businesses.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
