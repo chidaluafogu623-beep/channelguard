@@ -68,3 +68,22 @@ footer{max-width:1240px;border-color:#e4e1d9}
 
 .notificationCount{display:inline-flex;align-items:center;margin-left:8px;padding:3px 8px;border-radius:999px;background:#e8efff;color:#234a9b;font-size:11px;font-weight:700}.notificationItem{border-left:3px solid #496fd6}.notificationRead{opacity:.72;border-left-color:#cbd2df}.notificationHeading{display:flex;justify-content:space-between;gap:12px;align-items:center}.notificationHeading small{color:#687386;font-size:11px}.notificationItem p{margin:8px 0;color:#526074;font-size:13px;line-height:1.5}
 @media(max-width:640px){.notificationHeading{align-items:flex-start;flex-direction:column;gap:4px}}
+
+.selectedPlanNotice{display:flex;flex-direction:column;gap:5px;margin:16px 0;padding:13px 15px;border:1px solid #d8e1f0;border-radius:7px;background:#f5f8fd;color:#263b5d}.selectedPlanNotice strong{font-size:13px}.selectedPlanNotice span{font-size:12px;line-height:1.55;color:#5d6b80}
+.pricingOptions{max-width:900px;margin:0 auto;padding:10px 28px 55px;display:flex;flex-direction:column;gap:12px}
+.pricingOption{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:23px 0;border-bottom:1px solid var(--line)}
+.pricingOption h2{font-size:22px;margin:7px 0}.pricingOption p{max-width:580px;margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+.pricingAccordion{border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+.pricingAccordion summary{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 22px;cursor:pointer;list-style:none}
+.pricingAccordion summary::-webkit-details-marker{display:none}
+.pricingAccordion summary>span{display:flex;flex-direction:column;gap:5px}
+.pricingAccordion summary small{font-size:10px;letter-spacing:.12em;font-weight:800;color:#8c7046}
+.pricingAccordion summary strong{font-size:18px;color:var(--ink)}
+.pricingAccordion summary em{font-size:12px;font-style:normal;color:var(--muted)}
+.pricingAccordion summary>b{font-size:23px;font-weight:400;color:#94713e;transition:transform .18s}
+.pricingAccordion[open] summary>b{transform:rotate(45deg)}
+.pricingAccordionBody{padding:0 22px 22px;border-top:1px solid var(--line)}
+.pricingAccordionBody p{font-size:13px;line-height:1.7;color:var(--muted)}
+.pricingAccordionBody ul{padding-left:19px;margin:12px 0 20px;font-size:13px;line-height:2;color:var(--muted)}
+.billingNotice{display:block;margin-top:12px;font-size:11px;line-height:1.6;color:var(--muted)}
+@media(max-width:620px){.pricingOption{align-items:flex-start;flex-direction:column;gap:14px}.pricingOptions{padding:10px 20px 45px}.pricingHero{padding-left:20px;padding-right:20px}}
