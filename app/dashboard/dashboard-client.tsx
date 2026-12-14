@@ -9,6 +9,8 @@ type Request={id:string;title:string;category:string;status:string;market:string
 type MatchOffer={listing_id:string;seller_id:string;title:string;description:string;category:string;price:number|null;currency:string|null;target_market:string|null;checkout_url:string|null;match_reason:string};
 type SellerMatch={id:string;buyer_request_id:string;listing_id:string;buyer_id:string;status:string;created_at:string};
 type SaleReport={id:string;match_id:string;listing_id:string;seller_id:string;buyer_id:string;order_value:number;currency:string;status:string;seller_note:string|null;created_at:string};
+type Campaign={id:string;campaign_name:string;listing_id:string;objective:string;target_market:string|null;daily_budget:number;total_budget:number;currency:string;duration_days:number;status:string;payment_status:string;created_at:string};
+type Subscription={plan_code:string;status:string;current_period_end:string|null;cancel_at_period_end:boolean};
 
 export default function DashboardClient(){
  const router=useRouter();
@@ -19,6 +21,16 @@ export default function DashboardClient(){
  const [requests,setRequests]=useState<Request[]>([]);
  const [sellerMatches,setSellerMatches]=useState<SellerMatch[]>([]);
  const [saleReports,setSaleReports]=useState<SaleReport[]>([]);
+ const [campaigns,setCampaigns]=useState<Campaign[]>([]);
+ const [subscriptions,setSubscriptions]=useState<Subscription[]>([]);
+ const [campaignName,setCampaignName]=useState("");
+ const [campaignListing,setCampaignListing]=useState("");
+ const [campaignObjective,setCampaignObjective]=useState("qualified_leads");
+ const [campaignMarket,setCampaignMarket]=useState("Nigeria");
+ const [dailyBudget,setDailyBudget]=useState("");
+ const [totalBudget,setTotalBudget]=useState("");
+ const [campaignDays,setCampaignDays]=useState("7");
+ const [campaignBusy,setCampaignBusy]=useState(false);
  const [saleFormMatch,setSaleFormMatch]=useState<string|null>(null);
  const [saleAmount,setSaleAmount]=useState("");
  const [saleCurrency,setSaleCurrency]=useState("NGN");
@@ -42,15 +54,17 @@ export default function DashboardClient(){
   const {data:{user}}=await sb.auth.getUser();
   if(!user){router.replace("/auth");return;}
   setUserId(user.id);setEmail(user.email||"");
-  const [l,r,m,sellerSales,buyerSales]=await Promise.all([
+  const [l,r,m,sellerSales,buyerSales,camps,subs]=await Promise.all([
    sb.from("listings").select("id,title,category,status,price,currency,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("buyer_requests").select("id,title,category,status,market,created_at").eq("buyer_id",user.id).order("created_at",{ascending:false}),
    sb.from("matches").select("id,buyer_request_id,listing_id,buyer_id,status,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("sale_reports").select("id,match_id,listing_id,seller_id,buyer_id,order_value,currency,status,seller_note,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
-   sb.from("sale_reports").select("id,match_id,listing_id,seller_id,buyer_id,order_value,currency,status,seller_note,created_at").eq("buyer_id",user.id).order("created_at",{ascending:false})
+   sb.from("sale_reports").select("id,match_id,listing_id,seller_id,buyer_id,order_value,currency,status,seller_note,created_at").eq("buyer_id",user.id).order("created_at",{ascending:false}),
+   sb.from("seller_campaigns").select("id,campaign_name,listing_id,objective,target_market,daily_budget,total_budget,currency,duration_days,status,payment_status,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
+   sb.from("seller_subscriptions").select("plan_code,status,current_period_end,cancel_at_period_end").eq("seller_id",user.id).order("created_at",{ascending:false})
   ]);
-  if(l.error)throw l.error;if(r.error)throw r.error;if(m.error)throw m.error;if(sellerSales.error)throw sellerSales.error;if(buyerSales.error)throw buyerSales.error;
-  setListings((l.data||[]) as Listing[]);setRequests((r.data||[]) as Request[]);setSellerMatches((m.data||[]) as SellerMatch[]);
+  if(l.error)throw l.error;if(r.error)throw r.error;if(m.error)throw m.error;if(sellerSales.error)throw sellerSales.error;if(buyerSales.error)throw buyerSales.error;if(camps.error)throw camps.error;if(subs.error)throw subs.error;
+  setListings((l.data||[]) as Listing[]);setRequests((r.data||[]) as Request[]);setSellerMatches((m.data||[]) as SellerMatch[]);setCampaigns((camps.data||[]) as Campaign[]);setSubscriptions((subs.data||[]) as Subscription[]);
   const {data:counts,error:countsError}=await sb.from("seller_checkout_click_counts").select("listing_id,checkout_clicks_30d");if(countsError)throw countsError;setClickCounts(Object.fromEntries((counts||[]).map(item=>[item.listing_id,Number(item.checkout_clicks_30d||0)])));
   const sales=[...(sellerSales.data||[]),...(buyerSales.data||[])];setSaleReports(Array.from(new Map(sales.map(s=>[s.id,s])).values()) as SaleReport[]);
  }
@@ -70,6 +84,21 @@ export default function DashboardClient(){
    setTitle("");setDescription("");setPrice("");setBudget("");setCheckout("");await load();
   }catch(e){setMessage(e instanceof Error?e.message:"Could not save this yet.");}
   finally{setBusy(false);}
+ }
+ async function createCampaign(e:React.FormEvent<HTMLFormElement>){
+  e.preventDefault();setCampaignBusy(true);setMessage("");
+  try{
+   const chosen=listings.find(item=>item.id===campaignListing&&item.status==="published");
+   if(!chosen)throw new Error("Choose one of your published offers first.");
+   const perDay=Number(dailyBudget),total=Number(totalBudget),days=Number(campaignDays);
+   if(!Number.isFinite(perDay)||perDay<=0||!Number.isFinite(total)||total<perDay)throw new Error("The total budget must be at least one day of campaign budget.");
+   if(!Number.isInteger(days)||days<1||days>90)throw new Error("Choose a campaign duration between 1 and 90 days.");
+   const sb=getSupabaseBrowserClient();
+   const {error}=await sb.from("seller_campaigns").insert({seller_id:userId,listing_id:chosen.id,campaign_name:campaignName,objective:campaignObjective,target_market:campaignMarket,daily_budget:perDay,total_budget:total,currency:chosen.currency||"NGN",duration_days:days,status:"draft",payment_status:"unpaid"});
+   if(error)throw error;
+   setCampaignName("");setDailyBudget("");setTotalBudget("");setMessage("Campaign saved as a draft. It cannot run until VANTORA payment activation is enabled.");await load();
+  }catch(e){setMessage(e instanceof Error?e.message:"Could not save this campaign.");}
+  finally{setCampaignBusy(false);}
  }
  async function setListingStatus(id:string,status:"published"|"paused"){
   const sb=getSupabaseBrowserClient();const {error}=await sb.from("listings").update({status}).eq("id",id).eq("seller_id",userId);
@@ -134,6 +163,7 @@ export default function DashboardClient(){
     {saleReports.length?saleReports.map(sale=><article className="activityItem" key={sale.id}><strong>{sale.currency} {Number(sale.order_value).toLocaleString()}</strong><span>Status: {sale.status.replace("_"," ")}</span>{sale.seller_note&&<small>{sale.seller_note}</small>}{sale.buyer_id===userId&&sale.status==="seller_reported"&&<div className="inlineActions"><button className="miniAction" onClick={()=>reviewSale(sale.id,"buyer_confirmed")}>Confirm sale</button><button className="miniAction mutedAction" onClick={()=>reviewSale(sale.id,"disputed")}>Dispute</button></div>}</article>):<p className="emptyState">No sale reports yet.</p>}
    </div>
   </section>
-  <p className="pilotNote">Founder testing mode: no payments or commissions are processed here. Public seller customer-acquisition campaigns will require a paid campaign purchase or active subscription; billing is not enabled yet. Matching currently uses category, target market and maximum budget. Buyer confirmation is not independent payment verification.</p>
+  <section className="campaignSection"><div className="dashPanel"><span className="eyebrow">CUSTOMER ACQUISITION</span><h2>Prepare a campaign</h2><p className="campaignIntro">Set the audience objective and budget for one of your published offers. Saving creates a draft only; it does not spend money or start promotion.</p>{listings.some(x=>x.status==="published")?<form className="stackForm" onSubmit={createCampaign}><label>Campaign name<input value={campaignName} onChange={e=>setCampaignName(e.target.value)} required minLength={3} maxLength={120} placeholder="e.g. December product launch"/></label><label>Published offer<select value={campaignListing} onChange={e=>setCampaignListing(e.target.value)} required><option value="">Choose an offer</option>{listings.filter(x=>x.status==="published").map(x=><option value={x.id} key={x.id}>{x.title}</option>)}</select></label><label>Campaign objective<select value={campaignObjective} onChange={e=>setCampaignObjective(e.target.value)}><option value="qualified_leads">Qualified enquiries</option><option value="checkout_visits">Checkout visits</option><option value="sales">Sales attribution</option></select></label><label>Target market<input value={campaignMarket} onChange={e=>setCampaignMarket(e.target.value)} maxLength={120}/></label><div className="campaignBudgetFields"><label>Daily budget<input type="number" min="0.01" step="0.01" value={dailyBudget} onChange={e=>setDailyBudget(e.target.value)} required/></label><label>Total budget<input type="number" min="0.01" step="0.01" value={totalBudget} onChange={e=>setTotalBudget(e.target.value)} required/></label></div><label>Duration in days<input type="number" min="1" max="90" value={campaignDays} onChange={e=>setCampaignDays(e.target.value)} required/></label><button className="primaryButton" disabled={campaignBusy}>{campaignBusy?"Saving…":"Save campaign draft"}</button></form>:<p className="emptyState">Publish a business offer first to prepare a campaign.</p>}</div><div className="dashPanel"><span className="eyebrow">YOUR CAMPAIGNS</span><h2>Campaign activity</h2><div className="subscriptionSummary"><strong>Subscription</strong>{subscriptions.find(s=>s.status==="active"&&(!s.current_period_end||new Date(s.current_period_end)>new Date()))?<span>{subscriptions.find(s=>s.status==="active")?.plan_code==="enterprise"?"Enterprise":"VANTORA Plus"} · Active</span>:<span>No active subscription</span>}</div>{campaigns.length?campaigns.map(c=><article className="activityItem" key={c.id}><strong>{c.campaign_name}</strong><span>{c.objective.replaceAll("_"," ")} · {c.status}</span><small>{c.currency} {Number(c.total_budget).toLocaleString()} total · {c.duration_days} days</small><small>Payment: {c.payment_status.replaceAll("_"," ")}</small>{c.status==="draft"&&<small>Awaiting payment activation before campaign can run.</small>}</article>):<p className="emptyState">Your campaign drafts and activity will appear here.</p>}</div></section>
+  <p className="pilotNote">Pilot safeguards: no payments are collected and no customer-acquisition campaign can activate yet. Sellers can prepare drafts only. Subscriptions and payments are read-only until a payment provider and secure server-side verification are configured. Buyer confirmation is not independent payment verification.</p>
  </main>;
 }
