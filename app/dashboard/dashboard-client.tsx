@@ -4,7 +4,7 @@ import { useEffect,useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-type Listing={id:string;title:string;category:string;status:string;price:number|null;currency:string|null;created_at:string};
+type Listing={id:string;title:string;category:string;status:string;price:number|null;currency:string|null;target_market:string|null;created_at:string};
 type Request={id:string;title:string;category:string;status:string;market:string|null;created_at:string};
 type MatchOffer={listing_id:string;seller_id:string;title:string;description:string;category:string;price:number|null;currency:string|null;target_market:string|null;checkout_url:string|null;match_reason:string};
 type SellerMatch={id:string;buyer_request_id:string;listing_id:string;buyer_id:string;status:string;created_at:string;buyer_requests:{title:string;details:string;category:string;budget_min:number|null;budget_max:number|null;currency:string|null;market:string|null;urgency:string;status:string}|null};
@@ -58,7 +58,7 @@ export default function DashboardClient(){
   if(!user){router.replace("/auth");return;}
   setUserId(user.id);setEmail(user.email||"");
   const [l,r,m,sellerSales,buyerSales,camps,subs]=await Promise.all([
-   sb.from("listings").select("id,title,category,status,price,currency,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
+   sb.from("listings").select("id,title,category,status,price,currency,target_market,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("buyer_requests").select("id,title,category,status,market,created_at").eq("buyer_id",user.id).order("created_at",{ascending:false}),
    sb.from("matches").select("id,buyer_request_id,listing_id,buyer_id,status,created_at,buyer_requests(title,details,category,budget_min,budget_max,currency,market,urgency,status)").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("sale_reports").select("id,match_id,listing_id,seller_id,buyer_id,order_value,currency,status,seller_note,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
