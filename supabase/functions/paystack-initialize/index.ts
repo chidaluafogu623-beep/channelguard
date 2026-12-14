@@ -67,6 +67,13 @@ Deno.serve(async (req:Request) => {
     if (error) return json(500,{error:"profile_lookup_failed"});
     if (profile?.requested_plan !== "plus") return json(403,{error:"plus_plan_not_selected",message:"Choose VANTORA Plus from the pricing page before starting checkout."});
     if (profile?.requested_billing_period !== billingPeriod) return json(409,{error:"billing_period_mismatch",message:"Your saved billing period does not match this checkout. Select the plan again."});
+    const now = new Date().toISOString();
+    const {data:existingSubscription,error:subscriptionLookupError} = await admin.from("billing_subscriptions")
+      .select("id,status,current_period_end").eq("user_id",user.id)
+      .in("status",["active","non_renewing","past_due"])
+      .gt("current_period_end",now).order("created_at",{ascending:false}).limit(1).maybeSingle();
+    if(subscriptionLookupError)return json(500,{error:"existing_subscription_lookup_failed"});
+    if(existingSubscription)return json(409,{error:"plus_already_active",message:"You already have a VANTORA Plus subscription with paid access remaining. Manage it from Billing & Transactions."});
     amountMinor = billingPeriod === "annual" ? 20000000 : 2000000;
     planCode = billingPeriod === "annual"
       ? Deno.env.get("PAYSTACK_PLUS_ANNUAL_PLAN_CODE") || null
