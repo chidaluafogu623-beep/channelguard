@@ -244,3 +244,37 @@ footer{max-width:1240px;border-color:#e4e1d9}
 }
 
 .campaignApprovalNote{font-size:10px;color:var(--muted);padding:8px 0}
+
+
+/* Public marketplace and organic discovery pages */
+.publicOfferPage,.demandBoardPage{min-height:100vh;background:var(--background,#080d18);color:var(--foreground,#f5f7fb);padding:0 5vw}
+.publicOfferCard{max-width:850px;margin:64px auto 90px;padding:clamp(24px,5vw,56px);border:1px solid rgba(255,255,255,.12);border-radius:24px;background:rgba(255,255,255,.035);box-shadow:0 24px 80px rgba(0,0,0,.18)}
+.publicOfferCard h1,.demandBoardHero h1{font-size:clamp(2.4rem,6vw,4.6rem);line-height:1.04;letter-spacing:-.045em;margin:16px 0}
+.publicOfferMarket{color:var(--muted,#9ca8bb);margin:0 0 18px}
+.publicOfferPrice{display:block;font-size:1.6rem;margin:22px 0}
+.publicOfferDescription{white-space:pre-wrap;line-height:1.8;color:var(--muted,#c1c9d6);margin:28px 0}
+.publicOfferCard section{border-top:1px solid rgba(255,255,255,.1);padding-top:22px;margin-top:22px}
+.publicOfferActions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:28px}
+.offerShareControl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.offerShareControl small,.publicOfferNote{color:var(--muted,#9ca8bb)}
+.publicOfferNote{font-size:.88rem;line-height:1.6;margin-top:28px}
+.demandBoardHero{max-width:850px;margin:62px auto 34px}
+.demandBoardHero h1 span{color:var(--accent,#8faeff)}
+.demandBoardHero p{max-width:700px;color:var(--muted,#b5bfce);line-height:1.75;margin:18px 0 24px}
+.demandRespondBar{max-width:1100px;margin:0 auto 24px;padding:18px;border:1px solid rgba(255,255,255,.12);border-radius:16px}
+.demandRespondBar label{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.demandRespondBar select{min-width:min(100%,320px);padding:12px;border-radius:10px;background:#101827;color:inherit;border:1px solid rgba(255,255,255,.2)}
+.publicDemandGrid{max-width:1100px;margin:28px auto 80px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px}
+.publicDemandCard{display:flex;flex-direction:column;gap:12px;padding:22px;border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(255,255,255,.035)}
+.publicDemandCard h2{font-size:1.2rem;margin:0}
+.publicDemandCard p,.publicDemandCard small{color:var(--muted,#aeb9c9)}
+.publicDemandCard dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}
+.publicDemandCard dl div{padding:12px;border-radius:10px;background:rgba(255,255,255,.045)}
+.publicDemandCard dt{font-size:.75rem;color:var(--muted,#aeb9c9)}
+.publicDemandCard dd{margin:5px 0 0;font-weight:650}
+.publicDemandCard .primaryButton{margin-top:auto;align-self:flex-start}
+.demandConnected{color:#78d6a4;font-weight:650}
+.demandEmpty,.demandBoardMessage{max-width:1100px;margin:24px auto}
+.requestVisibilityChoice{display:flex;align-items:flex-start;gap:10px;line-height:1.5;color:var(--muted,#aeb9c9);font-size:.9rem}
+.requestVisibilityChoice input{margin-top:4px}
+@media(max-width:640px){.publicOfferPage,.demandBoardPage{padding:0 16px}.publicOfferCard{margin:36px auto 60px}.demandBoardHero{margin-top:38px}.demandRespondBar label{align-items:stretch;flex-direction:column}.demandRespondBar select{width:100%}}
