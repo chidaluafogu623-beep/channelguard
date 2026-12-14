@@ -131,9 +131,10 @@ export default function DashboardClient(){
   catch(e){setMessage(e instanceof Error?e.message:"Could not search for matches.");}
   finally{setMatching(null);}
  }
+ const plusActive=subscriptions.some(s=>s.plan_code==="plus"&&s.status==="active"&&(!s.current_period_end||new Date(s.current_period_end)>new Date()));
  async function findBuyerDemand(listingId:string){
   setDemandLoading(listingId);setMessage("");
-  try{const sb=getSupabaseBrowserClient();const {data,error}=await sb.rpc("find_buyer_demand_matches",{p_listing_id:listingId});if(error)throw error;setDemandResults(prev=>({...prev,[listingId]:(data||[]) as DemandOpportunity[]}));if(!data?.length)setMessage("No open buyer requests match this offer yet. New requests will appear as buyers join.");}
+  try{const sb=getSupabaseBrowserClient();const {data,error}=await sb.rpc("find_buyer_demand_matches",{p_listing_id:listingId});if(error)throw error;const opportunities=(data||[]) as DemandOpportunity[];if(plusActive)opportunities.sort((a,b)=>({urgent:0,within_week:1,within_month:2,flexible:3}[a.urgency]??4)-({urgent:0,within_week:1,within_month:2,flexible:3}[b.urgency]??4));setDemandResults(prev=>({...prev,[listingId]:opportunities}));if(!data?.length)setMessage("No open buyer requests match this offer yet. New requests will appear as buyers join.");}
   catch(e){setMessage(e instanceof Error?e.message:"Could not load buyer opportunities.");}
   finally{setDemandLoading(null);}
  }
