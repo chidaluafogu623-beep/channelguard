@@ -1,6 +1,122 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-const headers={"Content-Type":"application/json","Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
-Deno.serve((req:Request)=>{
- if(req.method==="OPTIONS")return new Response("ok",{headers});
- return new Response(JSON.stringify({error:"provider_retired",message:"Paystack has been retired from VANTORA. Use the Flutterwave billing integration."}),{status:410,headers});
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Content-Type": "application/json",
+};
+const json = (status:number, body:Record<string,unknown>) =>
+  new Response(JSON.stringify(body), { status, headers: cors });
+
+Deno.serve(async (req:Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", {headers:cors});
+  if (req.method !== "POST") return json(405,{error:"method_not_allowed"});
+
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader) return json(401,{error:"authentication_required"});
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const anon = Deno.env.get("SUPABASE_ANON_KEY");
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const secret = Deno.env.get("PAYSTACK_SECRET_KEY");
+  const mode = Deno.env.get("PAYSTACK_MODE") || "test";
+  const siteUrl = Deno.env.get("VANTORA_SITE_URL") || "https://channelguard-next.vercel.app";
+  if (!url || !anon || !service) return json(503,{error:"billing_backend_not_configured"});
+  if (mode !== "test" || !secret || !secret.startsWith("sk_test_")) {
+    return json(503,{error:"test_billing_not_configured",message:"Only Paystack test mode is permitted until the merchant account is adult-managed and live billing is formally enabled."});
+  }
+
+  const userClient = createClient(url, anon, {global:{headers:{Authorization:authHeader}},auth:{persistSession:false,autoRefreshToken:false}});
+  const {data:userResult,error:userError} = await userClient.auth.getUser();
+  const user = userResult?.user;
+  if (userError || !user || !user.email) return json(401,{error:"valid_account_email_required"});
+
+  let body:Record<string,unknown>;
+  try { body = await req.json(); } catch { return json(400,{error:"invalid_json"}); }
+  const purpose = body.purpose;
+  const admin = createClient(url, service, {auth:{persistSession:false,autoRefreshToken:false}});
+
+  let amountMinor = 0;
+  let billingPeriod:"monthly"|"annual"|null = null;
+  let campaignId:string|null = null;
+  let planCode:string|null = null;
+  let metadata:Record<string,unknown> = {email:user.email};
+
+  if (purpose === "campaign_budget") {
+    campaignId = typeof body.campaign_id === "string" ? body.campaign_id : null;
+    if (!campaignId || !/^[0-9a-f-]{36}$/i.test(campaignId)) return json(400,{error:"valid_campaign_id_required"});
+    const {data:campaign,error} = await userClient.from("seller_campaigns")
+      .select("id,seller_id,status,payment_status,approval_status,budget_amount,currency,duration_days")
+      .eq("id",campaignId).maybeSingle();
+    if (error) return json(500,{error:"campaign_lookup_failed"});
+    if (!campaign || campaign.seller_id !== user.id) return json(404,{error:"campaign_not_found"});
+    if (campaign.status !== "draft" || campaign.payment_status !== "unpaid" || campaign.approval_status !== "approved") {
+      return json(409,{error:"campaign_not_ready_for_payment",message:"A campaign must be approved and remain an unpaid draft before checkout."});
+    }
+    if (campaign.currency !== "NGN" || Number(campaign.budget_amount) < 3500) {
+      return json(400,{error:"unsupported_campaign_currency_or_budget",message:"The initial Paystack integration accepts NGN campaign budgets only, with a ₦3,500 minimum."});
+    }
+    amountMinor = Math.round(Number(campaign.budget_amount) * 100);
+    metadata = {...metadata,campaign_id:campaign.id,campaign_name:campaign.id,purpose:"campaign_budget"};
+  } else if (purpose === "plus_subscription") {
+    billingPeriod = body.billing_period === "annual" ? "annual" : body.billing_period === "monthly" ? "monthly" : null;
+    if (!billingPeriod) return json(400,{error:"valid_billing_period_required"});
+    const {data:profile,error} = await userClient.from("profiles").select("requested_plan,requested_billing_period").eq("id",user.id).maybeSingle();
+    if (error) return json(500,{error:"profile_lookup_failed"});
+    if (profile?.requested_plan !== "plus") return json(403,{error:"plus_plan_not_selected",message:"Choose VANTORA Plus from the pricing page before starting checkout."});
+    if (profile?.requested_billing_period !== billingPeriod) return json(409,{error:"billing_period_mismatch",message:"Your saved billing period does not match this checkout. Select the plan again."});
+    amountMinor = billingPeriod === "annual" ? 20000000 : 2000000;
+    planCode = billingPeriod === "annual"
+      ? Deno.env.get("PAYSTACK_PLUS_ANNUAL_PLAN_CODE") || null
+      : Deno.env.get("PAYSTACK_PLUS_MONTHLY_PLAN_CODE") || null;
+    if (!planCode) return json(503,{error:"paystack_plan_not_configured",message:"The Paystack test plan code has not been configured yet."});
+    metadata = {...metadata,purpose:"plus_subscription",billing_period:billingPeriod};
+  } else {
+    return json(400,{error:"unsupported_payment_purpose"});
+  }
+
+  const reference = `VANTORA-${crypto.randomUUID()}`;
+  const {data:ledger,error:ledgerError} = await admin.from("billing_transactions").insert({
+    user_id:user.id,purpose,campaign_id:campaignId,billing_period:billingPeriod,
+    provider:"paystack",reference,amount_minor:amountMinor,currency:"NGN",status:"initialized",metadata
+  }).select("id").single();
+  if (ledgerError || !ledger) return json(500,{error:"could_not_create_payment_record"});
+
+  if (campaignId) {
+    const {error:paymentError} = await admin.from("campaign_payments").insert({
+      campaign_id:campaignId,seller_id:user.id,provider:"paystack",provider_payment_id:reference,
+      transaction_reference:reference,amount:amountMinor/100,currency:"NGN",status:"pending"
+    });
+    if (paymentError) {
+      await admin.from("billing_transactions").update({status:"failed",updated_at:new Date().toISOString()}).eq("id",ledger.id);
+      return json(500,{error:"could_not_create_campaign_payment_record"});
+    }
+  }
+
+  const payload:Record<string,unknown> = {
+    email:user.email,amount:amountMinor,currency:"NGN",reference,
+    callback_url:`${siteUrl.replace(/\/$/,"")}/billing?reference=${encodeURIComponent(reference)}`,
+    metadata:{...metadata,vantora_transaction_id:ledger.id,user_id:user.id}
+  };
+  if (planCode) payload.plan = planCode;
+
+  const response = await fetch("https://api.paystack.co/transaction/initialize",{
+    method:"POST",
+    headers:{Authorization:`Bearer ${secret}`,"Content-Type":"application/json"},
+    body:JSON.stringify(payload)
+  });
+  const result = await response.json().catch(()=>null);
+  if (!response.ok || !result?.status || !result?.data?.authorization_url) {
+    await admin.from("billing_transactions").update({status:"failed",updated_at:new Date().toISOString()}).eq("id",ledger.id);
+    if (campaignId) await admin.from("campaign_payments").update({status:"failed"}).eq("transaction_reference",reference);
+    return json(502,{error:"paystack_initialization_failed",message:"Paystack did not create a checkout session."});
+  }
+
+  await admin.from("billing_transactions").update({
+    status:"pending",authorization_url:result.data.authorization_url,updated_at:new Date().toISOString()
+  }).eq("id",ledger.id);
+
+  return json(200,{authorization_url:result.data.authorization_url,reference,purpose,amount_minor:amountMinor,currency:"NGN",mode:"test"});
 });
