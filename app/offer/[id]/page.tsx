@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -24,7 +25,7 @@ export default async function OfferPage({params}:{params:Promise<{id:string}>}){
  const checkout=offer.checkout_url?(process.env.NEXT_PUBLIC_SUPABASE_URL?`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/track-checkout?listing_id=${encodeURIComponent(offer.id)}`:offer.checkout_url):null;
  const canonical=`${siteUrl}/offer/${offer.id}`;
  return <main className="publicOfferPage">
-  <nav className="nav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="navLinks"><a href="/discover">Explore offers</a><a href="/demand">Buyer demand</a><a className="navCta" href="/auth">Join VANTORA ↗</a></div></nav>
+  <nav className="nav"><Link className="brand" href="/">VANTORA<span className="brandMark">✦</span></Link><div className="navLinks"><a href="/discover">Explore offers</a><a href="/demand">Buyer demand</a><a className="navCta" href="/auth">Join VANTORA ↗</a></div></nav>
   <article className="publicOfferCard">
    <span className="eyebrow">{offer.category}</span>
    {offer.image_url&&<img className="publicOfferImage" src={offer.image_url} alt={offer.title} referrerPolicy="no-referrer"/>}<h1>{offer.title}</h1>
@@ -35,6 +36,6 @@ export default async function OfferPage({params}:{params:Promise<{id:string}>}){
    <div className="publicOfferActions">{checkout?<a className="primaryButton" href={checkout} target="_blank" rel="noreferrer">Visit seller checkout ↗</a>:<a className="primaryButton" href="/auth?next=%2Fdashboard">Ask about this offer ↗</a>}<ShareOfferButton url={canonical} title={offer.title}/></div>
    <p className="publicOfferNote">This offer is published by an independent seller. Confirm product details, fulfilment and payment terms directly with the seller before purchasing.</p>
   </article>
-  <footer><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><span>Where demand meets business.</span></footer>
+  <footer><Link className="brand" href="/">VANTORA<span className="brandMark">✦</span></Link><span>Where demand meets business.</span></footer>
  </main>;
 }
