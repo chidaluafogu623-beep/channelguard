@@ -183,8 +183,18 @@ Deno.serve(async(req:Request)=>{
     if(type==="subscription.disable"){
       const code=data.subscription_code;
       if(code){
-        await admin.from("billing_subscriptions").update({status:"cancelled",cancel_at_period_end:false,updated_at:new Date().toISOString()}).eq("provider_subscription_code",code);
-        await admin.from("seller_subscriptions").update({status:"cancelled",cancel_at_period_end:false,updated_at:new Date().toISOString()}).eq("provider_subscription_id",code);
+        const now=new Date();
+        const {data:sub}=await admin.from("billing_subscriptions").select("user_id,current_period_end")
+          .eq("provider_subscription_code",code).maybeSingle();
+        const periodStillPaid=!!sub?.current_period_end && new Date(sub.current_period_end)>now;
+        await admin.from("billing_subscriptions").update({
+          status:periodStillPaid?"non_renewing":"cancelled",
+          cancel_at_period_end:periodStillPaid,updated_at:now.toISOString()
+        }).eq("provider_subscription_code",code);
+        await admin.from("seller_subscriptions").update({
+          status:periodStillPaid?"active":"cancelled",
+          cancel_at_period_end:periodStillPaid,updated_at:now.toISOString()
+        }).eq("provider_subscription_id",code);
       }
     }
     if(type==="refund.processed" && reference){
