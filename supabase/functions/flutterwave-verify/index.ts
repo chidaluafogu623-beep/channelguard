@@ -14,7 +14,7 @@ Deno.serve(async(req:Request)=>{
  const auth=req.headers.get("Authorization");if(!auth)return json(401,{error:"authentication_required"});
  const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),secret=Deno.env.get("FLW_SECRET_KEY");
  if(!url||!anon||!service)return json(503,{error:"billing_backend_not_configured"});
- if(Deno.env.get("FLW_MODE")!=="test"||!secret?.startsWith("FLWSECK_TEST-"))return json(503,{error:"flutterwave_test_mode_not_configured"});
+ if((Deno.env.get("FLW_MODE")||"test")!=="test"||!secret?.startsWith("FLWSECK_TEST-"))return json(503,{error:"flutterwave_test_mode_not_configured"});
  let body:Record<string,unknown>;try{body=await req.json();}catch{return json(400,{error:"invalid_json"});}
  const reference=typeof body.reference==="string"?body.reference:"",transactionId=String(body.transaction_id||"");
  if(!/^VANTORA-[0-9a-f-]{36}$/i.test(reference)||!/^[0-9]+$/.test(transactionId))return json(400,{error:"valid_reference_and_transaction_id_required"});
@@ -25,6 +25,16 @@ Deno.serve(async(req:Request)=>{
  const {data:tx,error:txError}=await admin.from("billing_transactions").select("*").eq("reference",reference).eq("user_id",user.id).eq("provider","flutterwave").maybeSingle();
  if(txError)return json(500,{error:"transaction_lookup_failed"});if(!tx)return json(404,{error:"transaction_not_found"});
  if(["refunded","failed"].includes(tx.status))return json(409,{paid:false,status:tx.status});
+ if(tx.status==="paid"){
+  if(tx.purpose==="campaign_budget"){
+   const {data:c}=await admin.from("seller_campaigns").select("status,payment_status").eq("id",tx.campaign_id).maybeSingle();
+   if(c?.status==="active"&&c.payment_status==="paid")return json(200,{paid:true,purpose:tx.purpose,reference,campaign_activated:true});
+  }
+  if(tx.purpose==="plus_subscription"){
+   const {data:s}=await admin.from("billing_subscriptions").select("status,current_period_end").eq("user_id",user.id).eq("provider","flutterwave").eq("last_payment_reference",reference).maybeSingle();
+   if(s?.status==="active"&&s.current_period_end&&new Date(s.current_period_end)>new Date())return json(200,{paid:true,purpose:tx.purpose,reference,subscription_active:true});
+  }
+ }
  const response=await fetch(`https://api.flutterwave.com/v3/transactions/${transactionId}/verify`,{headers:{Authorization:`Bearer ${secret}`}});
  const result=await response.json().catch(()=>null),data=result?.data;
  if(!response.ok||result?.status!=="success"||!data)return json(502,{error:"flutterwave_verification_failed"});
