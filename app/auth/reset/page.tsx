@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -26,5 +27,5 @@ export default function PasswordResetPage() {
     } finally { setBusy(false); }
   }
 
-  return <main className="authShell"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><section className="authCard"><span className="eyebrow">ACCOUNT SECURITY</span><h1>Choose a new password</h1><form className="stackForm" onSubmit={updatePassword}><label>New password<input type="password" autoComplete="new-password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} required /></label><label>Confirm new password<input type="password" autoComplete="new-password" minLength={8} value={confirm} onChange={e=>setConfirm(e.target.value)} required /></label><button className="primaryButton" disabled={busy}>{busy?"Updating…":"Update password"}</button></form>{message&&<p className="formMessage" role="status">{message}</p>}</section></main>;
+  return <main className="authShell"><Link className="brand" href="/">VANTORA<span className="brandMark">✦</span></Link><section className="authCard"><span className="eyebrow">ACCOUNT SECURITY</span><h1>Choose a new password</h1><form className="stackForm" onSubmit={updatePassword}><label>New password<input type="password" autoComplete="new-password" minLength={8} value={password} onChange={e=>setPassword(e.target.value)} required /></label><label>Confirm new password<input type="password" autoComplete="new-password" minLength={8} value={confirm} onChange={e=>setConfirm(e.target.value)} required /></label><button className="primaryButton" disabled={busy}>{busy?"Updating…":"Update password"}</button></form>{message&&<p className="formMessage" role="status">{message}</p>}</section></main>;
 }
