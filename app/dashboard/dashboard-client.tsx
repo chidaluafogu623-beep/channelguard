@@ -14,6 +14,7 @@ type Subscription={plan_code:string;status:string;current_period_end:string|null
 
 export default function DashboardClient(){
  const router=useRouter();
+ const [sidebarOpen,setSidebarOpen]=useState(false);
  const [userId,setUserId]=useState("");
  const [email,setEmail]=useState("");
  const [listings,setListings]=useState<Listing[]>([]);
@@ -136,7 +137,14 @@ export default function DashboardClient(){
  async function signOut(){const sb=getSupabaseBrowserClient();await sb.auth.signOut();router.push("/");router.refresh();}
 
  return <main className="dashShell">
-  <nav className="nav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="navLinks"><span className="userEmail">{email}</span><button className="textButton" onClick={signOut}>Sign out</button></div></nav>
+  <nav className="nav workspaceNav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="workspaceNavActions"><span className="userEmail">{email}</span><button className="workspaceMenuToggle" type="button" aria-expanded={sidebarOpen} aria-controls="workspace-menu" onClick={()=>setSidebarOpen(value=>!value)}>{sidebarOpen?"Close menu":"Menu"} <span aria-hidden="true">{sidebarOpen?"−":"☰"}</span></button></div></nav>
+  <div id="workspace-menu" className={sidebarOpen?"workspaceMenu isOpen":"workspaceMenu"} aria-hidden={!sidebarOpen}>
+   <a href="/dashboard" onClick={()=>setSidebarOpen(false)}>Overview</a>
+   <a href="/discover" onClick={()=>setSidebarOpen(false)}>Discover offers</a>
+   <a href="/pricing" onClick={()=>setSidebarOpen(false)}>Plans & pricing</a>
+   <a href="/dashboard#campaign-workspace" onClick={()=>setSidebarOpen(false)}>Campaign workspace</a>
+   <button type="button" onClick={()=>{setSidebarOpen(false);void signOut();}}>Sign out</button>
+  </div>
   <section className="dashIntro"><span className="eyebrow">YOUR WORKSPACE</span><h1>Make meaningful connections.</h1><p>Publish an offer, describe what you need, and explore relevant buyer-seller connections.</p></section>
   <section className="dashGrid">
    <div className="dashPanel">
