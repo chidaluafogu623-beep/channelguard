@@ -101,6 +101,10 @@ Deno.serve(async(req:Request)=>{
             current_period_start:now.toISOString(),current_period_end:new Date(now.getTime()+period*86400000).toISOString(),
             updated_at:now.toISOString()
           }).eq("user_id",tx.user_id).eq("billing_period",tx.billing_period).in("status",["pending","active","past_due"]);
+          await admin.from("seller_subscriptions").update({
+            status:"active",provider_customer_id:customerCode,current_period_start:now.toISOString(),
+            current_period_end:new Date(now.getTime()+period*86400000).toISOString(),updated_at:now.toISOString()
+          }).eq("seller_id",tx.user_id).eq("plan_code","plus").eq("provider","paystack").in("status",["incomplete","active","past_due"]);
         }
       }else{
         // Recurring subscription charges may not have a VANTORA checkout reference.
@@ -132,21 +136,46 @@ Deno.serve(async(req:Request)=>{
             status:tx.status==="paid"?"active":"pending",current_period_start:start.toISOString(),
             current_period_end:nextDate.toISOString(),last_payment_reference:tx.status==="paid"?tx.reference:null,updated_at:new Date().toISOString()
           },{onConflict:"provider_subscription_code"});
+          const {data:existingSellerSub}=await admin.from("seller_subscriptions").select("id")
+            .eq("seller_id",tx.user_id).eq("plan_code","plus").eq("provider","paystack")
+            .is("provider_subscription_id",null).order("created_at",{ascending:false}).limit(1).maybeSingle();
+          if(existingSellerSub){
+            await admin.from("seller_subscriptions").update({
+              provider_customer_id:customerCode,provider_subscription_id:data.subscription_code,
+              status:tx.status==="paid"?"active":"incomplete",current_period_start:start.toISOString(),
+              current_period_end:nextDate.toISOString(),updated_at:new Date().toISOString()
+            }).eq("id",existingSellerSub.id);
+          }else{
+            await admin.from("seller_subscriptions").insert({
+              seller_id:tx.user_id,plan_code:"plus",provider:"paystack",provider_customer_id:customerCode,
+              provider_subscription_id:data.subscription_code,status:tx.status==="paid"?"active":"incomplete",
+              current_period_start:start.toISOString(),current_period_end:nextDate.toISOString()
+            });
+          }
         }
       }
     }
 
     if(type==="invoice.payment_failed"){
       const code=data.subscription?.subscription_code||data.subscription_code;
-      if(code)await admin.from("billing_subscriptions").update({status:"past_due",updated_at:new Date().toISOString()}).eq("provider_subscription_code",code);
+      if(code){
+        await admin.from("billing_subscriptions").update({status:"past_due",updated_at:new Date().toISOString()}).eq("provider_subscription_code",code);
+        await admin.from("seller_subscriptions").update({status:"past_due",updated_at:new Date().toISOString()}).eq("provider_subscription_id",code);
+      }
     }
     if(type==="subscription.not_renew"){
       const code=data.subscription_code;
-      if(code)await admin.from("billing_subscriptions").update({status:"non_renewing",cancel_at_period_end:true,updated_at:new Date().toISOString()}).eq("provider_subscription_code",code);
+      if(code){
+        await admin.from("billing_subscriptions").update({status:"non_renewing",cancel_at_period_end:true,updated_at:new Date().toISOString()}).eq("provider_subscription_code",code);
+        await admin.from("seller_subscriptions").update({cancel_at_period_end:true,updated_at:new Date().toISOString()}).eq("provider_subscription_id",code);
+      }
     }
     if(type==="subscription.disable"){
       const code=data.subscription_code;
-      if(code)await admin.from("billing_subscriptions").update({status:"cancelled",cancel_at_period_end:false,updated_at:new Date().toISOString()}).eq("provider_subscription_code",code);
+      if(code){
+        await admin.from("billing_subscriptions").update({status:"cancelled",cancel_at_period_end:false,updated_at:new Date().toISOString()}).eq("provider_subscription_code",code);
+        await admin.from("seller_subscriptions").update({status:"cancelled",cancel_at_period_end:false,updated_at:new Date().toISOString()}).eq("provider_subscription_id",code);
+      }
     }
     if(type==="refund.processed" && reference){
       const {data:tx}=await admin.from("billing_transactions").select("id,purpose,campaign_id,user_id").eq("reference",reference).maybeSingle();
