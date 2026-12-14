@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { useEffect,useState } from "react";
 import { useRouter } from "next/navigation";
@@ -180,7 +181,7 @@ export default function DashboardClient(){
  async function signOut(){const sb=getSupabaseBrowserClient();await sb.auth.signOut();router.push("/");router.refresh();}
 
  return <main className="dashShell">
-  <nav className="nav workspaceNav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="workspaceNavActions"><span className="userEmail">{email}</span><button className="workspaceMenuToggle" type="button" aria-expanded={sidebarOpen} aria-controls="workspace-menu" onClick={()=>setSidebarOpen(value=>!value)}>{sidebarOpen?"Close menu":"Menu"} <span aria-hidden="true">{sidebarOpen?"−":"☰"}</span></button></div></nav>
+  <nav className="nav workspaceNav"><Link className="brand" href="/">VANTORA<span className="brandMark">✦</span></Link><div className="workspaceNavActions"><span className="userEmail">{email}</span><button className="workspaceMenuToggle" type="button" aria-expanded={sidebarOpen} aria-controls="workspace-menu" onClick={()=>setSidebarOpen(value=>!value)}>{sidebarOpen?"Close menu":"Menu"} <span aria-hidden="true">{sidebarOpen?"−":"☰"}</span></button></div></nav>
   <div id="workspace-menu" className="workspaceMenu" hidden={!sidebarOpen}>
    <a href="/dashboard" onClick={()=>setSidebarOpen(false)}>Overview</a>
    <a href="/discover" onClick={()=>setSidebarOpen(false)}>Discover offers</a>
