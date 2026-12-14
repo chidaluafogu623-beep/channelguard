@@ -242,3 +242,5 @@ footer{max-width:1240px;border-color:#e4e1d9}
  .billingPlanRows article,.billingHistory article{align-items:flex-start;flex-direction:column}
  .billingHistory article>div:last-child{text-align:left}
 }
+
+.campaignApprovalNote{font-size:10px;color:var(--muted);padding:8px 0}
