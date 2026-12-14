@@ -118,3 +118,16 @@ footer{max-width:1240px;border-color:#e4e1d9}
 .campaignAvailability aside strong{font-size:13px}
 .campaignAvailability ul{padding-left:18px;color:var(--muted);font-size:12px;line-height:2.1}
 @media(max-width:650px){.campaignsHero{padding:65px 20px 38px}.campaignsProcess{padding:0 20px 45px}.campaignStep{grid-template-columns:35px minmax(0,1fr);gap:12px}.campaignStep>small{grid-column:2;justify-self:start;padding-top:0}.campaignAvailability{grid-template-columns:1fr;gap:22px;margin:0 20px 60px;padding:28px 0}.campaignAvailability aside{border-left:0;border-top:1px solid var(--line);padding:22px 0 0}}
+
+
+/* Homepage commercial choices: editorial list, no repeated plan cards */
+.homePlanRows{max-width:760px;margin:34px auto 18px;text-align:left;border-top:1px solid var(--line)}
+.homePlanRows>a,.homePlanRows>details{display:block;padding:20px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
+.homePlanRows>a>span,.homePlanRows summary>span{display:block;color:#9b7848;font-size:9px;font-weight:800;letter-spacing:.14em;margin-bottom:7px}
+.homePlanRows>a>strong,.homePlanRows summary>strong{display:block;font-size:19px;margin-bottom:5px}
+.homePlanRows>a>small,.homePlanRows summary>small{display:block;color:var(--muted);font-size:12px;line-height:1.6}
+.homePlanRows>a>b{display:block;margin-top:10px;color:var(--blue);font-size:12px}
+.homePlanRows summary{list-style:none;cursor:pointer}
+.homePlanRows summary::-webkit-details-marker{display:none}
+.homePlanRows details[open] summary{padding-bottom:12px}
+.homePlanRows details>p{font-size:12px;line-height:1.8;color:var(--muted);max-width:600px}
