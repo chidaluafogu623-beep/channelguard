@@ -22,6 +22,8 @@ export default function AuthCallbackPage() {
       const requestedPlan = params.get("plan");
       const validPlan = requestedPlan === "plus" || requestedPlan === "enterprise" || requestedPlan === "campaign_access" ? requestedPlan : null;
       const requestedBilling = params.get("billing");
+      const requestedRole = params.get("role");
+      const validRole = requestedRole === "buyer" || requestedRole === "seller" ? requestedRole : (metadata.account_type === "buyer" || metadata.account_type === "seller" ? metadata.account_type : "both");
       const validBilling = requestedPlan === "plus" && (requestedBilling === "annual" || requestedBilling === "monthly") ? requestedBilling : (metadata.requested_billing_period === "annual" ? "annual" : metadata.requested_billing_period === "monthly" ? "monthly" : null);
       const displayName =
         metadata.display_name ||
@@ -40,7 +42,7 @@ export default function AuthCallbackPage() {
         const { error: profileError } = await supabase.from("profiles").insert({
           id: session.user.id,
           display_name: displayName,
-          account_type: "both",
+          account_type: validRole,
           requested_plan: validPlan || metadata.requested_plan || "campaign_access",
           requested_billing_period: validBilling || "monthly",
         });
