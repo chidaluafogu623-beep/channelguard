@@ -8,7 +8,7 @@ const siteUrl = "https://channelguard-next.vercel.app";
 
 async function getOffer(id:string){
  const sb=getSupabaseBrowserClient();
- const {data,error}=await sb.from("listings").select("id,title,description,category,price,currency,target_market,checkout_url,fulfilment_details,created_at").eq("id",id).eq("status","published").maybeSingle();
+ const {data,error}=await sb.from("listings").select("id,title,description,category,price,currency,target_market,image_url,checkout_url,fulfilment_details,created_at").eq("id",id).eq("status","published").maybeSingle();
  if(error)throw new Error("Offer could not be loaded.");
  return data;
 }
@@ -17,7 +17,7 @@ export async function generateMetadata({params}:{params:Promise<{id:string}>}):P
  if(!offer)return {title:"Offer unavailable | VANTORA",robots:{index:false,follow:false}};
  const description=String(offer.description||"").slice(0,155);
  const url=`${siteUrl}/offer/${offer.id}`;
- return {title:`${offer.title} | VANTORA`,description,alternates:{canonical:url},openGraph:{title:offer.title,description,url,type:"website",siteName:"VANTORA"},twitter:{card:"summary",title:offer.title,description}};
+ return {title:`${offer.title} | VANTORA`,description,alternates:{canonical:url},openGraph:{title:offer.title,description,url,type:"website",siteName:"VANTORA",images:offer.image_url?[{url:offer.image_url,alt:offer.title}]:[]},twitter:{card:"summary",title:offer.title,description}};
 }
 export default async function OfferPage({params}:{params:Promise<{id:string}>}){
  const {id}=await params;const offer=await getOffer(id);if(!offer)notFound();
@@ -27,7 +27,7 @@ export default async function OfferPage({params}:{params:Promise<{id:string}>}){
   <nav className="nav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="navLinks"><a href="/discover">Explore offers</a><a href="/demand">Buyer demand</a><a className="navCta" href="/auth">Join VANTORA ↗</a></div></nav>
   <article className="publicOfferCard">
    <span className="eyebrow">{offer.category}</span>
-   <h1>{offer.title}</h1>
+   {offer.image_url&&<img className="publicOfferImage" src={offer.image_url} alt={offer.title} referrerPolicy="no-referrer"/>}<h1>{offer.title}</h1>
    <p className="publicOfferMarket">{offer.target_market||"Market not specified"}</p>
    {offer.price!==null&&<strong className="publicOfferPrice">{String(offer.currency||"")} {Number(offer.price).toLocaleString()}</strong>}
    <div className="publicOfferDescription">{offer.description}</div>
