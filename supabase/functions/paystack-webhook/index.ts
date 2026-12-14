@@ -1,6 +1,169 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-const headers={"Content-Type":"application/json","Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
-Deno.serve((req:Request)=>{
- if(req.method==="OPTIONS")return new Response("ok",{headers});
- return new Response(JSON.stringify({error:"provider_retired",message:"Paystack has been retired from VANTORA. Use the Flutterwave billing integration."}),{status:410,headers});
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const response = (status:number, body:Record<string,unknown>) =>
+  new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
+const hex = (bytes:ArrayBuffer) => Array.from(new Uint8Array(bytes)).map(b=>b.toString(16).padStart(2,"0")).join("");
+async function hmac(key:string,message:string){
+  const cryptoKey=await crypto.subtle.importKey("raw",new TextEncoder().encode(key),{name:"HMAC",hash:"SHA-512"},false,["sign"]);
+  return hex(await crypto.subtle.sign("HMAC",cryptoKey,new TextEncoder().encode(message)));
+}
+function safeEqual(a:string,b:string){
+  if(a.length!==b.length)return false;
+  let out=0;for(let i=0;i<a.length;i++)out|=a.charCodeAt(i)^b.charCodeAt(i);
+  return out===0;
+}
+async function validSignature(req:Request,raw:string){
+  const signingSecret=Deno.env.get("PAYSTACK_WEBHOOK_SECRET");
+  const apiSecret=Deno.env.get("PAYSTACK_SECRET_KEY");
+  const modern=req.headers.get("Paystack-Signature");
+  if(modern && signingSecret?.startsWith("whsec_")){
+    const fields=modern.split(",");
+    const timeField=fields.find(x=>x.startsWith("t="));
+    const timestamp=timeField?.slice(2);
+    const seconds=Number(timestamp);
+    if(!timestamp||!Number.isFinite(seconds)||Math.abs(Date.now()/1000-seconds)>300)return false;
+    const signed=fields.filter(x=>x.startsWith("v1=")).map(x=>x.slice(3).split(":").slice(1).join(":"));
+    const expected=await hmac(signingSecret,`${timestamp}.${raw}`);
+    return signed.some(sig=>safeEqual(sig,expected));
+  }
+  const legacy=req.headers.get("x-paystack-signature");
+  if(legacy && apiSecret?.startsWith("sk_test_")){
+    const expected=await hmac(apiSecret,raw);
+    return safeEqual(legacy,expected);
+  }
+  return false;
+}
+
+Deno.serve(async(req:Request)=>{
+  if(req.method!=="POST")return response(405,{error:"method_not_allowed"});
+  const raw=await req.text();
+  if(!await validSignature(req,raw))return response(401,{error:"invalid_webhook_signature"});
+  let event:Record<string,any>;
+  try{event=JSON.parse(raw);}catch{return response(400,{error:"invalid_json"});}
+  const url=Deno.env.get("SUPABASE_URL");
+  const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if(!url||!service)return response(503,{error:"billing_backend_not_configured"});
+  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+  const type=String(event.event||"unknown");
+  const data=event.data||{};
+  const reference=typeof data.reference==="string"?data.reference:null;
+  const eventKey=`${type}:${data.id??data.subscription_code??data.reference??crypto.randomUUID()}`;
+
+  const {error:logError}=await admin.from("paystack_webhook_events").insert({
+    provider_event_id:eventKey,event_type:type,transaction_reference:reference,payload:event
+  });
+  if(logError?.code==="23505"){
+    const {data:prior}=await admin.from("paystack_webhook_events").select("processed_at").eq("provider_event_id",eventKey).maybeSingle();
+    if(prior?.processed_at)return response(200,{received:true,duplicate:true});
+  }else if(logError){return response(500,{error:"webhook_audit_write_failed"});}
+
+  try{
+    if(type==="charge.success" && reference){
+      const {data:tx,error}=await admin.from("billing_transactions").select("*").eq("reference",reference).maybeSingle();
+      if(tx && !error){
+        const expected=Number(tx.amount_minor);
+        const paid=Number(data.amount);
+        if(data.status!=="success"||paid!==expected||data.currency!=="NGN"||tx.currency!=="NGN"){
+          await admin.from("billing_transactions").update({status:"failed",updated_at:new Date().toISOString()}).eq("id",tx.id);
+          throw new Error("payment_amount_currency_or_status_mismatch");
+        }
+        const customerCode=typeof data.customer?.customer_code==="string"?data.customer.customer_code:null;
+        await admin.from("billing_transactions").update({
+          status:"paid",provider_transaction_id:String(data.id),provider_customer_code:customerCode,
+          paid_at:data.paid_at||new Date().toISOString(),updated_at:new Date().toISOString()
+        }).eq("id",tx.id);
+
+        if(tx.purpose==="campaign_budget" && tx.campaign_id){
+          const {data:campaign}=await admin.from("seller_campaigns").select("id,seller_id,status,payment_status,approval_status,budget_amount,currency,duration_days").eq("id",tx.campaign_id).maybeSingle();
+          if(campaign && campaign.seller_id===tx.user_id && campaign.approval_status==="approved" && campaign.status==="draft" && campaign.payment_status==="unpaid" && Number(campaign.budget_amount)*100===expected){
+            const now=new Date();
+            const end=new Date(now.getTime()+Number(campaign.duration_days)*86400000);
+            await admin.from("campaign_payments").update({
+              status:"paid",provider_payment_id:String(data.id),transaction_reference:reference,verified_at:now.toISOString()
+            }).eq("transaction_reference",reference).eq("seller_id",tx.user_id);
+            const {error:activationError}=await admin.from("seller_campaigns").update({
+              status:"active",payment_status:"paid",starts_at:now.toISOString(),ends_at:end.toISOString(),updated_at:now.toISOString()
+            }).eq("id",campaign.id).eq("seller_id",tx.user_id).eq("status","draft").eq("payment_status","unpaid");
+            if(activationError)throw new Error("campaign_activation_after_payment_failed");
+            await fetch(`${url}/functions/v1/vantora-campaign-delivery`,{
+              method:"POST",headers:{Authorization:`Bearer ${service}`,apikey:service,"Content-Type":"application/json"},
+              body:JSON.stringify({trigger:"paystack_payment_verified"})
+            });
+          }else{
+            throw new Error("paid_campaign_not_eligible_for_activation");
+          }
+        }else if(tx.purpose==="plus_subscription"){
+          const period=tx.billing_period==="annual"?365:30;
+          const now=new Date();
+          await admin.from("billing_subscriptions").update({
+            status:"active",provider_customer_code:customerCode,last_payment_reference:reference,
+            current_period_start:now.toISOString(),current_period_end:new Date(now.getTime()+period*86400000).toISOString(),
+            updated_at:now.toISOString()
+          }).eq("user_id",tx.user_id).eq("billing_period",tx.billing_period).in("status",["pending","active","past_due"]);
+        }
+      }else{
+        // Recurring subscription charges may not have a VANTORA checkout reference.
+        const customerCode=typeof data.customer?.customer_code==="string"?data.customer.customer_code:null;
+        if(customerCode){
+          await admin.from("billing_subscriptions").update({
+            status:"active",last_payment_reference:reference,updated_at:new Date().toISOString()
+          }).eq("provider_customer_code",customerCode).in("status",["active","past_due","non_renewing"]);
+        }
+      }
+    }
+
+    if(type==="subscription.create"){
+      const customerCode=data.customer?.customer_code;
+      const email=String(data.customer?.email||"").toLowerCase();
+      const planCode=String(data.plan?.plan_code||data.plan?.plan||"");
+      if(email && customerCode && planCode){
+        const {data:transactions}=await admin.from("billing_transactions").select("user_id,billing_period,amount_minor,currency,status,reference,created_at")
+          .eq("purpose","plus_subscription").eq("metadata->>email",email).order("created_at",{ascending:false}).limit(5);
+        const tx=transactions?.find((item:any)=>item.billing_period && (item.status==="paid"||item.status==="pending"));
+        if(tx){
+          const periodDays=tx.billing_period==="annual"?365:30;
+          const start=new Date();
+          const nextDate=data.next_payment_date?new Date(data.next_payment_date):new Date(start.getTime()+periodDays*86400000);
+          await admin.from("billing_subscriptions").upsert({
+            user_id:tx.user_id,provider:"paystack",provider_customer_code:customerCode,
+            provider_subscription_code:data.subscription_code,provider_email_token:data.email_token||null,
+            provider_plan_code:planCode,billing_period:tx.billing_period,amount_minor:tx.amount_minor,currency:"NGN",
+            status:tx.status==="paid"?"active":"pending",current_period_start:start.toISOString(),
+            current_period_end:nextDate.toISOString(),last_payment_reference:tx.status==="paid"?tx.reference:null,updated_at:new Date().toISOString()
+          },{onConflict:"provider_subscription_code"});
+        }
+      }
+    }
+
+    if(type==="invoice.payment_failed"){
+      const code=data.subscription?.subscription_code||data.subscription_code;
+      if(code)await admin.from("billing_subscriptions").update({status:"past_due",updated_at:new Date().toISOString()}).eq("provider_subscription_code",code);
+    }
+    if(type==="subscription.not_renew"){
+      const code=data.subscription_code;
+      if(code)await admin.from("billing_subscriptions").update({status:"non_renewing",cancel_at_period_end:true,updated_at:new Date().toISOString()}).eq("provider_subscription_code",code);
+    }
+    if(type==="subscription.disable"){
+      const code=data.subscription_code;
+      if(code)await admin.from("billing_subscriptions").update({status:"cancelled",cancel_at_period_end:false,updated_at:new Date().toISOString()}).eq("provider_subscription_code",code);
+    }
+    if(type==="refund.processed" && reference){
+      const {data:tx}=await admin.from("billing_transactions").select("id,purpose,campaign_id,user_id").eq("reference",reference).maybeSingle();
+      if(tx){
+        await admin.from("billing_transactions").update({status:"refunded",updated_at:new Date().toISOString()}).eq("id",tx.id);
+        if(tx.purpose==="campaign_budget" && tx.campaign_id){
+          await admin.from("campaign_payments").update({status:"refunded"}).eq("transaction_reference",reference);
+          await admin.from("seller_campaigns").update({status:"paused",payment_status:"refunded",updated_at:new Date().toISOString()}).eq("id",tx.campaign_id);
+        }
+      }
+    }
+
+    await admin.from("paystack_webhook_events").update({processed_at:new Date().toISOString(),processing_error:null}).eq("provider_event_id",eventKey);
+    return response(200,{received:true});
+  }catch(error){
+    const message=error instanceof Error?error.message:"webhook_processing_failed";
+    await admin.from("paystack_webhook_events").update({processing_error:message}).eq("provider_event_id",eventKey);
+    return response(500,{error:"webhook_processing_failed",message});
+  }
 });
