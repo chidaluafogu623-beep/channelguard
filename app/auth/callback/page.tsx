@@ -18,6 +18,8 @@ export default function AuthCallbackPage() {
       if (!session || !active || finishing) return;
       finishing = true;
       const metadata = session.user.user_metadata ?? {};
+      const requestedPlan = new URLSearchParams(window.location.search).get("plan");
+      const validPlan = requestedPlan === "plus" || requestedPlan === "enterprise" || requestedPlan === "campaign_access" ? requestedPlan : null;
       const displayName =
         metadata.display_name ||
         metadata.full_name ||
@@ -27,16 +29,29 @@ export default function AuthCallbackPage() {
 
       const { data: profile } = await supabase
         .from("profiles")
-        .select("id")
+        .select("id,requested_plan")
         .eq("id", session.user.id)
         .maybeSingle();
 
       if (!profile) {
-        await supabase.from("profiles").insert({
+        const { error: profileError } = await supabase.from("profiles").insert({
           id: session.user.id,
           display_name: displayName,
           account_type: "both",
+          requested_plan: validPlan || metadata.requested_plan || "campaign_access",
         });
+        if (profileError) {
+          if (active) setMessage("Your sign-in succeeded, but your account profile could not be completed. Please return and try again.");
+          finishing = false;
+          return;
+        }
+      } else if (validPlan && validPlan !== profile.requested_plan) {
+        const { error: planError } = await supabase.from("profiles").update({ requested_plan: validPlan }).eq("id", session.user.id);
+        if (planError) {
+          if (active) setMessage("Your sign-in succeeded, but we could not save the selected plan. Please open Plans & pricing from your workspace and retry.");
+          finishing = false;
+          return;
+        }
       }
 
       if (active) {
