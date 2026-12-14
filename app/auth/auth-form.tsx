@@ -19,12 +19,12 @@ export default function AuthForm() {
     try {
       const supabase = getSupabaseBrowserClient();
       if (mode === "signup") {
-        const {data,error} = await supabase.auth.signUp({email,password,options:{data:{display_name:name}}});
+        const {data,error} = await supabase.auth.signUp({email,password,options:{data:{display_name:name},emailRedirectTo:`${window.location.origin}/auth/callback`}});
         if (error) throw error;
         if (data.user && data.session) {
           await supabase.from("profiles").upsert({id:data.user.id,display_name:name,account_type:accountType});
           router.push("/dashboard"); router.refresh();
-        } else setMessage("Check your email to confirm your account, then sign in.");
+        } else setMessage("Check your email for the VANTORA confirmation link. After confirming, you'll return here to finish signing in.");
       } else {
         const {data,error} = await supabase.auth.signInWithPassword({email,password});
         if (error) throw error;
