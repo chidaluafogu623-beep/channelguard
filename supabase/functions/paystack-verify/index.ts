@@ -21,7 +21,6 @@ Deno.serve(async(req:Request)=>{
  const {data:tx,error:txError}=await admin.from("billing_transactions").select("*").eq("reference",reference).eq("user_id",user.id).maybeSingle();
  if(txError)return json(500,{error:"transaction_lookup_failed"});
  if(!tx)return json(404,{error:"transaction_not_found"});
- if(tx.status==="paid")return json(200,{paid:true,purpose:tx.purpose,reference,subscription_activation_pending:tx.purpose==="plus_subscription"});
  if(tx.status==="refunded"||tx.status==="failed")return json(409,{paid:false,status:tx.status});
  const response=await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,{headers:{Authorization:`Bearer ${secret}`}});
  const result=await response.json().catch(()=>null);const data=result?.data;
@@ -32,9 +31,12 @@ Deno.serve(async(req:Request)=>{
  await admin.from("billing_transactions").update({status:"paid",provider_transaction_id:String(data.id),provider_customer_code:customerCode,paid_at:data.paid_at||new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",tx.id);
  if(tx.purpose==="campaign_budget"&&tx.campaign_id){
    const {data:campaign}=await admin.from("seller_campaigns").select("id,seller_id,status,payment_status,approval_status,budget_amount,currency,duration_days").eq("id",tx.campaign_id).maybeSingle();
-   if(!campaign||campaign.seller_id!==user.id||campaign.approval_status!=="approved"||campaign.status!=="draft"||campaign.payment_status!=="unpaid")return json(409,{error:"campaign_not_eligible_for_activation"});
+   if(!campaign||campaign.seller_id!==user.id||campaign.approval_status!=="approved"||campaign.currency!=="NGN"||Math.round(Number(campaign.budget_amount)*100)!==Number(tx.amount_minor))return json(409,{error:"campaign_not_eligible_for_activation"});
+   if(campaign.status==="active"&&campaign.payment_status==="paid")return json(200,{paid:true,purpose:tx.purpose,reference,campaign_activated:true});
+   if(campaign.status!=="draft"||campaign.payment_status!=="unpaid")return json(409,{error:"campaign_not_eligible_for_activation"});
    const now=new Date(),end=new Date(now.getTime()+Number(campaign.duration_days)*86400000);
-   await admin.from("campaign_payments").update({status:"paid",provider_payment_id:String(data.id),verified_at:now.toISOString()}).eq("transaction_reference",reference).eq("seller_id",user.id);
+   const {error:paymentUpdateError}=await admin.from("campaign_payments").update({status:"paid",provider_payment_id:String(data.id),verified_at:now.toISOString()}).eq("transaction_reference",reference).eq("seller_id",user.id);
+   if(paymentUpdateError)return json(500,{error:"campaign_payment_record_update_failed"});
    const {error}=await admin.from("seller_campaigns").update({status:"active",payment_status:"paid",starts_at:now.toISOString(),ends_at:end.toISOString(),updated_at:now.toISOString()}).eq("id",campaign.id).eq("status","draft").eq("payment_status","unpaid");
    if(error)return json(500,{error:"campaign_activation_failed"});
    await fetch(`${url}/functions/v1/vantora-campaign-delivery`,{method:"POST",headers:{Authorization:`Bearer ${service}`,apikey:service,"Content-Type":"application/json"},body:JSON.stringify({trigger:"verified_payment_callback"})});
