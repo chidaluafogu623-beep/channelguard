@@ -124,8 +124,10 @@ Deno.serve(async(req:Request)=>{
       const planCode=String(data.plan?.plan_code||data.plan?.plan||"");
       if(email && customerCode && planCode){
         const {data:transactions}=await admin.from("billing_transactions").select("user_id,billing_period,amount_minor,currency,status,reference,created_at")
-          .eq("purpose","plus_subscription").eq("metadata->>email",email).order("created_at",{ascending:false}).limit(5);
-        const tx=transactions?.find((item:any)=>item.billing_period && (item.status==="paid"||item.status==="pending"));
+          .eq("purpose","plus_subscription").eq("metadata->>email",email).eq("metadata->>plan_code",planCode)
+          .order("created_at",{ascending:false}).limit(5);
+        const tx=transactions?.find((item:any)=>item.billing_period && (item.status==="paid"||item.status==="pending") &&
+          Number(item.amount_minor)===Number(data.plan?.amount));
         if(tx){
           const periodDays=tx.billing_period==="annual"?365:30;
           const start=new Date();
