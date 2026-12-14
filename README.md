@@ -1,49 +1,43 @@
-# ChannelGuard
+# VANTORA
 
-A buyer-demand and customer-acquisition platform that helps businesses find relevant customers and measure completed sales.
+VANTORA is a customer-acquisition network designed to connect real buyer demand with relevant businesses and measure meaningful outcomes.
 
-## Product principle
+## Commercial model
 
-ChannelGuard must create measurable buyer-to-seller connections, not sell empty impressions, clicks, or unqualified leads. It must never claim that a seller will receive guaranteed or daily sales.
+- Buyers can discover offers and submit requests without paying a seller subscription.
+- Sellers do not receive a free customer-acquisition tier. Campaign activation requires a paid campaign purchase or an active subscription.
+- Pay-as-you-go gives businesses campaign access when needed.
+- VANTORA Plus and Enterprise subscriptions add campaign capacity, advanced reporting, automation and priority capabilities.
+- Founder/admin access is a separate role with full operational controls and no subscription or platform commission during internal testing.
+- Do not collect payments or claim paid campaign activation until billing, refunds, disputes and entitlements are implemented and tested.
 
-## Initial product scope
+## Product scope
 
-1. **Seller onboarding** — sellers submit a product or service, price, target market, fulfilment details, and an existing checkout/store URL (or request a simple ChannelGuard offer page).
-2. **Buyer requests** — buyers can describe what they need, budget, location/market, timing, and fulfilment preferences.
-3. **Matching** — match relevant buyer requests to eligible sellers and explain why each offer is relevant.
-4. **Referral and order tracking** — track attributable visits and buyer enquiries; distinguish clicks, enquiries, seller-confirmed orders, and independently verified completed purchases.
-5. **Trust and moderation** — review listings, prevent spam and misleading claims, and provide clear reporting/dispute states.
-6. **Pilot mode** — free internal testing, no real campaign charges, no commissions, no paid advertising, and no fabricated buyers or sales.
+1. Seller onboarding for products, services and existing checkout/store URLs.
+2. Buyer requests with budget, market, timing and fulfilment preferences.
+3. Buyer-to-seller matching with clear relevance reasons.
+4. Referral and order tracking that separates clicks, enquiries, seller-reported orders and buyer-confirmed outcomes.
+5. Trust, moderation, privacy controls and dispute handling.
+6. Founder testing mode with no real charges, no commissions and no fabricated buyers or sales.
 
-## First release boundaries
+## First-release boundaries
 
-- Focus on buyer demand, matching, and transparent outcome tracking.
-- No broad AI assistant, marketing autopilot, or multi-platform store integrations until the core acquisition loop is proven.
-- Begin with manual store/checkout URLs and transparent referral tracking. Do not describe an integration as automatic unless it is implemented and tested.
-- No real-money charging or commission collection in the pilot.
-- Collect only necessary personal data; obtain clear consent and protect buyer contact details.
-- Sellers must be able to correct or dispute attribution and order status.
+- Prove the buyer-demand, matching and outcome-tracking loop before expanding into broad AI assistants or complex store integrations.
+- Start with manual checkout URLs and transparent referral tracking. Do not describe an integration as automatic unless implemented and tested.
+- Never promise guaranteed or daily sales.
+- Buyer confirmation is not independent payment verification.
+- Collect only necessary personal data and protect buyer contact details.
 
 ## Technical direction
 
-- Next.js + TypeScript application deployed on Vercel.
-- Supabase for PostgreSQL, authentication, and storage where needed.
+- Next.js + TypeScript on Vercel.
+- Supabase for PostgreSQL and authentication.
 - GitHub is the source of truth.
-- Use environment variables for secrets. Never commit credentials or expose service-role keys in browser code.
-- Enable Row Level Security for every exposed database table and test access policies.
+- Keep secrets server-side; never expose service-role keys in browser code.
+- Enable and test RLS for all exposed tables.
 
-## Build sequence
+## Safeguards
 
-1. Establish this separate repository and product scope.
-2. Provision a separate Supabase project after the owner confirms the organisation.
-3. Build and test the database schema and access policies.
-4. Build the first usable buyer/seller flows.
-5. Connect this repository to a separate Vercel project.
-6. Test preview and production behavior before announcing launch.
-
-## Non-negotiable safeguards
-
-- Never modify or deploy the legacy ChannelGuard project/repository as part of this build.
-- Never invent users, buyers, partners, sales, or integration capabilities.
-- Keep pilot functionality free of real charges.
-- Verify each feature before marking it complete.
+- Never modify the legacy ChannelGuard repository or project.
+- Never invent buyers, users, partnerships, sales or integrations.
+- No public seller campaign can be activated before paid entitlements and billing controls are operational.
