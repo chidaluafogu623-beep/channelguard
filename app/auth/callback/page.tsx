@@ -7,24 +7,49 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
-  const [message, setMessage] = useState("Confirming your VANTORA account…");
+  const [message, setMessage] = useState("Finishing your VANTORA sign-in…");
 
   useEffect(() => {
     let active = true;
     const supabase = getSupabaseBrowserClient();
+
+    async function finish(session: Awaited<ReturnType<typeof supabase.auth.getSession>>["data"]["session"]) {
+      if (!session || !active) return;
+      const metadata = session.user.user_metadata ?? {};
+      const displayName =
+        metadata.display_name ||
+        metadata.full_name ||
+        metadata.name ||
+        session.user.email?.split("@")[0] ||
+        "Member";
+
+      await supabase.from("profiles").upsert({
+        id: session.user.id,
+        display_name: displayName,
+        account_type: "both",
+      });
+
+      if (active) {
+        setMessage("Signed in. Opening your VANTORA account…");
+        router.replace("/dashboard");
+        router.refresh();
+      }
+    }
+
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (session && (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED")) {
-        setMessage("Email confirmed. Opening your account…");
-        router.replace("/dashboard");
+        void finish(session);
       }
     });
+
     supabase.auth.getSession().then(({ data, error }) => {
       if (!active) return;
-      if (error) setMessage("We couldn't complete confirmation. Please request a fresh confirmation email and open its link once.");
-      else if (data.session) router.replace("/dashboard");
-      else setMessage("Your confirmation link may have expired or already been used. Return to sign in, or create a fresh confirmation email.");
+      if (error) setMessage("We couldn't complete sign-in. Please return and try again.");
+      else if (data.session) void finish(data.session);
+      else setMessage("Sign-in was not completed. Return to VANTORA and try again.");
     });
+
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, [router]);
 
