@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import AuthForm from "./auth-form";
 
@@ -8,5 +9,5 @@ export const metadata: Metadata = {
 };
 
 export default function AuthPage() {
-  return <main className="authShell"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><AuthForm /></main>;
+  return <main className="authShell"><Link className="brand" href="/">VANTORA<span className="brandMark">✦</span></Link><AuthForm /></main>;
 }
