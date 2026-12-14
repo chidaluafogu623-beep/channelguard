@@ -108,7 +108,7 @@ export default function DashboardClient(){
  async function signOut(){const sb=getSupabaseBrowserClient();await sb.auth.signOut();router.push("/");router.refresh();}
 
  return <main className="dashShell">
-  <nav className="nav"><a className="brand" href="/">channel<span>guard</span></a><div className="navLinks"><span className="userEmail">{email}</span><button className="textButton" onClick={signOut}>Sign out</button></div></nav>
+  <nav className="nav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="navLinks"><span className="userEmail">{email}</span><button className="textButton" onClick={signOut}>Sign out</button></div></nav>
   <section className="dashIntro"><span className="eyebrow">YOUR WORKSPACE</span><h1>Make meaningful connections.</h1><p>Publish an offer, describe what you need, and explore relevant buyer-seller connections.</p></section>
   <section className="dashGrid">
    <div className="dashPanel">
@@ -134,6 +134,6 @@ export default function DashboardClient(){
     {saleReports.length?saleReports.map(sale=><article className="activityItem" key={sale.id}><strong>{sale.currency} {Number(sale.order_value).toLocaleString()}</strong><span>Status: {sale.status.replace("_"," ")}</span>{sale.seller_note&&<small>{sale.seller_note}</small>}{sale.buyer_id===userId&&sale.status==="seller_reported"&&<div className="inlineActions"><button className="miniAction" onClick={()=>reviewSale(sale.id,"buyer_confirmed")}>Confirm sale</button><button className="miniAction mutedAction" onClick={()=>reviewSale(sale.id,"disputed")}>Dispute</button></div>}</article>):<p className="emptyState">No sale reports yet.</p>}
    </div>
   </section>
-  <p className="pilotNote">Pilot mode: no campaign fees or commissions are charged. Matching currently uses category, target market and maximum budget. A seller-reported sale is not independently verified; buyers can confirm or dispute the report.</p>
+  <p className="pilotNote">Founder testing mode: no payments or commissions are processed here. Public seller customer-acquisition campaigns will require a paid campaign purchase or active subscription; billing is not enabled yet. Matching currently uses category, target market and maximum budget. Buyer confirmation is not independent payment verification.</p>
  </main>;
 }
