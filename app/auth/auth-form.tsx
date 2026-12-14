@@ -1,0 +1,39 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+
+export default function AuthForm() {
+  const router = useRouter();
+  const [mode,setMode] = useState<"signin"|"signup">("signup");
+  const [email,setEmail] = useState("");
+  const [password,setPassword] = useState("");
+  const [name,setName] = useState("");
+  const [accountType,setAccountType] = useState("both");
+  const [message,setMessage] = useState("");
+  const [busy,setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault(); setBusy(true); setMessage("");
+    try {
+      const supabase = getSupabaseBrowserClient();
+      if (mode === "signup") {
+        const {data,error} = await supabase.auth.signUp({email,password,options:{data:{display_name:name}}});
+        if (error) throw error;
+        if (data.user && data.session) {
+          await supabase.from("profiles").upsert({id:data.user.id,display_name:name,account_type:accountType});
+          router.push("/dashboard"); router.refresh();
+        } else setMessage("Check your email to confirm your account, then sign in.");
+      } else {
+        const {data,error} = await supabase.auth.signInWithPassword({email,password});
+        if (error) throw error;
+        if (data.user) await supabase.from("profiles").upsert({id:data.user.id,display_name:name || data.user.email?.split("@")[0] || "Member",account_type:accountType});
+        router.push("/dashboard"); router.refresh();
+      }
+    } catch (err) { setMessage(err instanceof Error ? err.message : "Something went wrong."); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="authCard"><span className="eyebrow">YOUR CHANNELGUARD ACCOUNT</span><h1>{mode==="signup"?"Join the network":"Welcome back"}</h1><p>Use one account to discover offers or connect your business with buyer demand.</p><form onSubmit={submit} className="stackForm">{mode==="signup"&&<label>Your name<input value={name} onChange={e=>setName(e.target.value)} required minLength={2}/></label>}<label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} autoComplete={mode==="signup"?"new-password":"current-password"}/></label>{mode==="signup"&&<label>I am here as<select value={accountType} onChange={e=>setAccountType(e.target.value)}><option value="both">Buyer and seller</option><option value="buyer">Buyer</option><option value="seller">Seller</option></select></label>}<button className="primaryButton" disabled={busy}>{busy?"Please wait…":mode==="signup"?"Create account":"Sign in"}</button></form>{message&&<p className="formMessage" role="status">{message}</p>}<button className="textButton" onClick={()=>{setMode(mode==="signup"?"signin":"signup");setMessage("");}}>{mode==="signup"?"Already registered? Sign in":"New to ChannelGuard? Create an account"}</button></section>;
+}
