@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import CampaignWorkspace from "./campaign-workspace";
 
-type Listing={id:string;title:string;category:string;status:string;price:number|null;currency:string|null;target_market:string|null;created_at:string};
+type Listing={id:string;title:string;category:string;status:string;price:number|null;currency:string|null;target_market:string|null;image_url:string|null;created_at:string};
 type Request={id:string;title:string;category:string;status:string;market:string|null;created_at:string};
 type MatchOffer={listing_id:string;seller_id:string;title:string;description:string;category:string;price:number|null;currency:string|null;target_market:string|null;checkout_url:string|null;match_reason:string};
 type BuyerRequestRelation={title:string;details:string;category:string;budget_min:number|null;budget_max:number|null;currency:string|null;market:string|null;urgency:string;status:string};
@@ -57,6 +57,7 @@ export default function DashboardClient(){
  const [price,setPrice]=useState("");
  const [currency,setCurrency]=useState("NGN");
  const [checkout,setCheckout]=useState("");
+ const [imageUrl,setImageUrl]=useState("");
  const [market,setMarket]=useState("Nigeria");
  const [budget,setBudget]=useState("");
  const [minimumBudget,setMinimumBudget]=useState("");
@@ -73,7 +74,7 @@ export default function DashboardClient(){
   if(profileError)throw profileError;
   setRequestedPlan(profile?.requested_plan||"campaign_access");
   const [l,r,m,buyerMatchRows,sellerSales,buyerSales,camps,subs,notificationsResult]=await Promise.all([
-   sb.from("listings").select("id,title,category,status,price,currency,target_market,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
+   sb.from("listings").select("id,title,category,status,price,currency,target_market,image_url,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("buyer_requests").select("id,title,category,status,market,created_at").eq("buyer_id",user.id).order("created_at",{ascending:false}),
    sb.from("matches").select("id,buyer_request_id,listing_id,buyer_id,status,created_at,buyer_requests(title,details,category,budget_min,budget_max,currency,market,urgency,status)").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("matches").select("id,buyer_request_id,listing_id,seller_id,status,match_reason,created_at,listings(title,description,category,price,currency,target_market,status,checkout_url)").eq("buyer_id",user.id).order("created_at",{ascending:false}),
@@ -95,7 +96,8 @@ export default function DashboardClient(){
   try{
    const sb=getSupabaseBrowserClient();
    if(tab==="listing"){
-    const {error}=await sb.from("listings").insert({seller_id:userId,title,description,category,price:price?Number(price):null,currency:price?currency:null,checkout_url:checkout||null,target_market:market,status:"draft"});
+    if(imageUrl.trim()&&!/^https:\/\//i.test(imageUrl.trim()))throw new Error("Product image links must start with https://.");
+    const {error}=await sb.from("listings").insert({seller_id:userId,title,description,category,price:price?Number(price):null,currency:price?currency:null,checkout_url:checkout||null,image_url:imageUrl.trim()||null,target_market:market,status:"draft"});
     if(error)throw error;setMessage("Offer saved as a draft. Publish it when ready.");
    }else{
     const min=minimumBudget?Number(minimumBudget):null;
@@ -104,7 +106,7 @@ export default function DashboardClient(){
     const {error}=await sb.from("buyer_requests").insert({buyer_id:userId,title,details:description,category,budget_min:min,budget_max:max,currency:(min!==null||max!==null)?currency:null,market,urgency:requestUrgency,fulfilment_preference:fulfilmentPreference||null,publicly_discoverable:shareRequest,status:"open"});
     if(error)throw error;setMessage("Buyer request submitted. You can now search published offers for a possible match.");
    }
-   setTitle("");setDescription("");setPrice("");setBudget("");setMinimumBudget("");setRequestUrgency("flexible");setFulfilmentPreference("");setShareRequest(false);setCheckout("");await load();
+   setTitle("");setDescription("");setPrice("");setBudget("");setMinimumBudget("");setRequestUrgency("flexible");setFulfilmentPreference("");setShareRequest(false);setCheckout("");setImageUrl("");await load();
   }catch(e){setMessage(e instanceof Error?e.message:"Could not save this yet.");}
   finally{setBusy(false);}
  }
@@ -214,7 +216,7 @@ export default function DashboardClient(){
      <label>Details<textarea value={description} onChange={e=>setDescription(e.target.value)} required minLength={10} maxLength={5000} rows={4}/></label>
      <label>Category<input value={category} onChange={e=>setCategory(e.target.value)} required/></label>
      <label>Market / location<input value={market} onChange={e=>setMarket(e.target.value)}/></label>
-     {tab==="listing"?<><label>Price (optional)<input type="number" min="0" step="0.01" value={price} onChange={e=>setPrice(e.target.value)}/></label>{price&&<label>Currency<input value={currency} onChange={e=>setCurrency(e.target.value.toUpperCase().slice(0,3))} maxLength={3}/></label>}<label>Existing checkout or store link (optional)<input type="url" placeholder="https://" value={checkout} onChange={e=>setCheckout(e.target.value)}/></label></>:<><div className="requestBudgetFields"><label>Minimum budget (optional)<input type="number" min="0" step="0.01" value={minimumBudget} onChange={e=>setMinimumBudget(e.target.value)}/></label><label>Maximum budget (optional)<input type="number" min="0" step="0.01" value={budget} onChange={e=>setBudget(e.target.value)}/></label></div><label>Budget currency<input value={currency} onChange={e=>setCurrency(e.target.value.toUpperCase().slice(0,3))} maxLength={3}/></label><label>How soon do you need it?<select value={requestUrgency} onChange={e=>setRequestUrgency(e.target.value)}><option value="urgent">As soon as possible</option><option value="within_week">Within a week</option><option value="within_month">Within a month</option><option value="flexible">Flexible</option></select></label><label>Delivery or fulfilment preference (optional)<input value={fulfilmentPreference} onChange={e=>setFulfilmentPreference(e.target.value)} maxLength={500} placeholder="e.g. digital delivery, pickup, delivery to Lagos"/></label><label className="requestVisibilityChoice"><input type="checkbox" checked={shareRequest} onChange={e=>setShareRequest(e.target.checked)}/> Show a limited version of this request on VANTORA’s public buyer-demand board. Your name, contact details and full description will not be displayed.</label></>}
+     {tab==="listing"?<><label>Price (optional)<input type="number" min="0" step="0.01" value={price} onChange={e=>setPrice(e.target.value)}/></label>{price&&<label>Currency<input value={currency} onChange={e=>setCurrency(e.target.value.toUpperCase().slice(0,3))} maxLength={3}/></label>}<label>Existing checkout or store link (optional)<input type="url" placeholder="https://" value={checkout} onChange={e=>setCheckout(e.target.value)}/></label><label>Product image URL (optional)<input type="url" placeholder="https://your-image.jpg" value={imageUrl} onChange={e=>setImageUrl(e.target.value)}/><small>Use a direct HTTPS image link. Avoid private or temporary links.</small></label></>:<><div className="requestBudgetFields"><label>Minimum budget (optional)<input type="number" min="0" step="0.01" value={minimumBudget} onChange={e=>setMinimumBudget(e.target.value)}/></label><label>Maximum budget (optional)<input type="number" min="0" step="0.01" value={budget} onChange={e=>setBudget(e.target.value)}/></label></div><label>Budget currency<input value={currency} onChange={e=>setCurrency(e.target.value.toUpperCase().slice(0,3))} maxLength={3}/></label><label>How soon do you need it?<select value={requestUrgency} onChange={e=>setRequestUrgency(e.target.value)}><option value="urgent">As soon as possible</option><option value="within_week">Within a week</option><option value="within_month">Within a month</option><option value="flexible">Flexible</option></select></label><label>Delivery or fulfilment preference (optional)<input value={fulfilmentPreference} onChange={e=>setFulfilmentPreference(e.target.value)} maxLength={500} placeholder="e.g. digital delivery, pickup, delivery to Lagos"/></label><label className="requestVisibilityChoice"><input type="checkbox" checked={shareRequest} onChange={e=>setShareRequest(e.target.checked)}/> Show a limited version of this request on VANTORA’s public buyer-demand board. Your name, contact details and full description will not be displayed.</label></>}
      <button className="primaryButton" disabled={busy}>{busy?"Saving…":tab==="listing"?"Save offer as draft":"Submit buyer request"}</button>
     </form>
     {message&&<p className="formMessage" role="status">{message}</p>}
