@@ -11,6 +11,5 @@ export default async function sitemap():Promise<MetadataRoute.Sitemap>{
   {url:`${base}/discover`,lastModified:new Date(),changeFrequency:"hourly",priority:0.9},
   {url:`${base}/demand`,lastModified:new Date(),changeFrequency:"hourly",priority:0.8},
   ...(offers||[]).map(item=>({url:`${base}/offer/${item.id}`,lastModified:item.updated_at?new Date(item.updated_at):new Date(),changeFrequency:"daily" as const,priority:0.7})),
-  ...(requests||[]).map(item=>({url:`${base}/demand`,lastModified:item.created_at?new Date(item.created_at):new Date(),changeFrequency:"daily" as const,priority:0.4}))
  ];
 }
