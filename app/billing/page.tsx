@@ -1,5 +1,5 @@
 "use client";
-import {useCallback,useEffect,useState} from "react";
+import {useCallback,useEffect,useMemo,useState} from "react";
 import {getSupabaseBrowserClient} from "@/lib/supabase/client";
 
 type Tx={id:string;purpose:string;reference:string;amount_minor:number;currency:string;status:string;created_at:string};
@@ -15,7 +15,7 @@ export default function BillingPage(){
  const [subscriptions,setSubscriptions]=useState<Sub[]>([]);
  const [campaigns,setCampaigns]=useState<Campaign[]>([]);
  const [campaignId,setCampaignId]=useState("");
- const sb=getSupabaseBrowserClient();
+ const sb=useMemo(()=>getSupabaseBrowserClient(),[]);
 
  const load=useCallback(async()=>{
   setLoading(true);
