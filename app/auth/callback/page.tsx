@@ -22,7 +22,7 @@ export default function AuthCallbackPage() {
       const requestedPlan = params.get("plan");
       const validPlan = requestedPlan === "plus" || requestedPlan === "enterprise" || requestedPlan === "campaign_access" ? requestedPlan : null;
       const requestedBilling = params.get("billing");
-      const validBilling = requestedBilling === "annual" || requestedBilling === "monthly" ? requestedBilling : (metadata.requested_billing_period === "annual" ? "annual" : "monthly");
+      const validBilling = requestedPlan === "plus" && (requestedBilling === "annual" || requestedBilling === "monthly") ? requestedBilling : (metadata.requested_billing_period === "annual" ? "annual" : metadata.requested_billing_period === "monthly" ? "monthly" : null);
       const displayName =
         metadata.display_name ||
         metadata.full_name ||
@@ -42,15 +42,15 @@ export default function AuthCallbackPage() {
           display_name: displayName,
           account_type: "both",
           requested_plan: validPlan || metadata.requested_plan || "campaign_access",
-          requested_billing_period: validBilling,
+          requested_billing_period: validBilling || "monthly",
         });
         if (profileError) {
           if (active) setMessage("Your sign-in succeeded, but your account profile could not be completed. Please return and try again.");
           finishing = false;
           return;
         }
-      } else if ((validPlan && validPlan !== profile.requested_plan) || validBilling !== profile.requested_billing_period) {
-        const { error: planError } = await supabase.from("profiles").update({ ...(validPlan ? {requested_plan: validPlan} : {}), requested_billing_period: validBilling }).eq("id", session.user.id);
+      } else if ((validPlan && validPlan !== profile.requested_plan) || (validBilling && validBilling !== profile.requested_billing_period)) {
+        const { error: planError } = await supabase.from("profiles").update({ ...(validPlan ? {requested_plan: validPlan} : {}), ...(validBilling ? {requested_billing_period: validBilling} : {}) }).eq("id", session.user.id);
         if (planError) {
           if (active) setMessage("Your sign-in succeeded, but we could not save the selected plan. Please open Plans & pricing from your workspace and retry.");
           finishing = false;
