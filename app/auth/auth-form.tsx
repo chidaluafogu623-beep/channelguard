@@ -14,7 +14,8 @@ export default function AuthForm() {
   const [message,setMessage] = useState("");
   const [busy,setBusy] = useState(false);
   const [requestedPlan,setRequestedPlan] = useState<"campaign_access"|"plus"|"enterprise">("campaign_access");
-  useEffect(() => { const plan = new URLSearchParams(window.location.search).get("plan"); if (plan === "plus" || plan === "enterprise" || plan === "campaign_access") setRequestedPlan(plan); }, []);
+  const [billingPeriod,setBillingPeriod] = useState<"monthly"|"annual">("monthly");
+  useEffect(() => { const params = new URLSearchParams(window.location.search); const plan=params.get("plan"); const billing=params.get("billing"); if (plan === "plus" || plan === "enterprise" || plan === "campaign_access") setRequestedPlan(plan); if (billing === "annual" || billing === "monthly") setBillingPeriod(billing); }, []);
 
   async function continueWithGoogle() {
     setBusy(true); setMessage("");
@@ -23,7 +24,7 @@ export default function AuthForm() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `https://channelguard-next.vercel.app/auth/callback?plan=${requestedPlan}`,
+          redirectTo: `https://channelguard-next.vercel.app/auth/callback?plan=${requestedPlan}&billing=${billingPeriod}`,
           queryParams: { access_type: "online", prompt: "select_account" },
         },
       });
@@ -39,10 +40,10 @@ export default function AuthForm() {
     try {
       const supabase = getSupabaseBrowserClient();
       if (mode === "signup") {
-        const {data,error} = await supabase.auth.signUp({email,password,options:{data:{display_name:name,requested_plan:requestedPlan},emailRedirectTo:`https://channelguard-next.vercel.app/auth/callback?plan=${requestedPlan}`}});
+        const {data,error} = await supabase.auth.signUp({email,password,options:{data:{display_name:name,requested_plan:requestedPlan,requested_billing_period:billingPeriod},emailRedirectTo:`https://channelguard-next.vercel.app/auth/callback?plan=${requestedPlan}&billing=${billingPeriod}`}});
         if (error) throw error;
         if (data.user && data.session) {
-          const {error:profileError}=await supabase.from("profiles").upsert({id:data.user.id,display_name:name,account_type:accountType,requested_plan:requestedPlan});
+          const {error:profileError}=await supabase.from("profiles").upsert({id:data.user.id,display_name:name,account_type:accountType,requested_plan:requestedPlan,requested_billing_period:billingPeriod});
           if(profileError) throw profileError;
           router.push("/dashboard"); router.refresh();
         } else setMessage("Check your email for the VANTORA confirmation link. Your " + (requestedPlan === "plus" ? "VANTORA Plus" : requestedPlan === "enterprise" ? "Enterprise" : "Campaign access") + " selection will be saved when you confirm. Paid features are not activated until billing opens.");
@@ -56,5 +57,5 @@ export default function AuthForm() {
     finally { setBusy(false); }
   }
 
-  return <section className="authCard"><span className="eyebrow">YOUR VANTORA ACCOUNT</span><h1>{mode==="signup"?"Join the network":"Welcome back"}</h1><p>Use one account to discover offers or prepare your business for customer acquisition.</p>{requestedPlan!=="campaign_access"&&<div className="selectedPlanNotice"><strong>{requestedPlan==="plus"?"VANTORA Plus":"Enterprise"} selected</strong><span>Your selection will be saved to your account. Paid subscription access is not activated while billing is unavailable.</span></div>}<button type="button" className="secondaryButton" onClick={continueWithGoogle} disabled={busy}><span className="googleG" aria-hidden="true">G</span>{busy?"Please wait…":"Continue with Google"}</button><div className="authDivider"><span>or use email</span></div><form onSubmit={submit} className="stackForm">{mode==="signup"&&<label>Your name<input value={name} onChange={e=>setName(e.target.value)} required minLength={2}/></label>}<label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} autoComplete={mode==="signup"?"new-password":"current-password"}/></label>{mode==="signup"&&<label>I am here as<select value={accountType} onChange={e=>setAccountType(e.target.value)}><option value="both">Buyer and seller</option><option value="buyer">Buyer</option><option value="seller">Seller</option></select></label>}<button className="primaryButton" disabled={busy}>{busy?"Please wait…":mode==="signup"?"Create account":"Sign in"}</button></form>{message&&<p className="formMessage" role="status">{message}</p>}<button className="textButton" onClick={()=>{setMode(mode==="signup"?"signin":"signup");setMessage("");}}>{mode==="signup"?"Already registered? Sign in":"New to VANTORA? Create an account"}</button></section>;
+  return <section className="authCard"><span className="eyebrow">YOUR VANTORA ACCOUNT</span><h1>{mode==="signup"?"Join the network":"Welcome back"}</h1><p>Use one account to discover offers or prepare your business for customer acquisition.</p>{requestedPlan!=="campaign_access"&&<div className="selectedPlanNotice"><strong>{requestedPlan==="plus"?"VANTORA Plus":"Enterprise"} selected</strong><span>Your selection will be saved to your account. {billingPeriod === "annual" ? "Annual plan selected: ₦200,000/year (target price)." : "Monthly plan selected: ₦20,000/month (target price)."} Billing is disabled; no payment will be collected.</span></div>}<button type="button" className="secondaryButton" onClick={continueWithGoogle} disabled={busy}><span className="googleG" aria-hidden="true">G</span>{busy?"Please wait…":"Continue with Google"}</button><div className="authDivider"><span>or use email</span></div><form onSubmit={submit} className="stackForm">{mode==="signup"&&<label>Your name<input value={name} onChange={e=>setName(e.target.value)} required minLength={2}/></label>}<label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="email"/></label><label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} autoComplete={mode==="signup"?"new-password":"current-password"}/></label>{mode==="signup"&&<label>I am here as<select value={accountType} onChange={e=>setAccountType(e.target.value)}><option value="both">Buyer and seller</option><option value="buyer">Buyer</option><option value="seller">Seller</option></select></label>}<button className="primaryButton" disabled={busy}>{busy?"Please wait…":mode==="signup"?"Create account":"Sign in"}</button></form>{message&&<p className="formMessage" role="status">{message}</p>}<button className="textButton" onClick={()=>{setMode(mode==="signup"?"signin":"signup");setMessage("");}}>{mode==="signup"?"Already registered? Sign in":"New to VANTORA? Create an account"}</button></section>;
 }
