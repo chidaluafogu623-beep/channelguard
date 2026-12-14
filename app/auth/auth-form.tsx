@@ -50,7 +50,7 @@ export default function AuthForm() {
       } else {
         const {data,error} = await supabase.auth.signInWithPassword({email,password});
         if (error) throw error;
-        if (data.user) { const {error:profileError}=await supabase.from("profiles").upsert({id:data.user.id,display_name:name || data.user.email?.split("@")[0] || "Member",account_type:accountType,requested_plan:requestedPlan}); if(profileError) throw profileError; }
+        if (data.user) { const {error:profileError}=await supabase.from("profiles").upsert({id:data.user.id,display_name:name || data.user.email?.split("@")[0] || "Member",account_type:accountType,requested_plan:requestedPlan,requested_billing_period:billingPeriod}); if(profileError) throw profileError; }
         router.push("/dashboard"); router.refresh();
       }
     } catch (err) { setMessage(err instanceof Error ? err.message : "Something went wrong."); }
