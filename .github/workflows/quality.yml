@@ -1,0 +1,29 @@
+name: VANTORA quality checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://fpblfuzzshvegossqypf.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_c5KguzeQdNVtSEoNVlAKXg_ayU9Dn1z
