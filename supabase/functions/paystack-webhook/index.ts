@@ -199,6 +199,12 @@ Deno.serve(async(req:Request)=>{
         }).eq("provider_subscription_id",code);
       }
     }
+    if(type==="charge.failed" && reference){
+      await admin.from("billing_transactions").update({status:"failed",updated_at:new Date().toISOString()})
+        .eq("reference",reference).in("status",["initialized","pending"]);
+      await admin.from("campaign_payments").update({status:"failed"}).eq("transaction_reference",reference).eq("status","pending");
+    }
+
     if(type==="refund.processed" && reference){
       const {data:tx}=await admin.from("billing_transactions").select("id,purpose,campaign_id,user_id").eq("reference",reference).maybeSingle();
       if(tx){
@@ -206,6 +212,13 @@ Deno.serve(async(req:Request)=>{
         if(tx.purpose==="campaign_budget" && tx.campaign_id){
           await admin.from("campaign_payments").update({status:"refunded"}).eq("transaction_reference",reference);
           await admin.from("seller_campaigns").update({status:"paused",payment_status:"refunded",updated_at:new Date().toISOString()}).eq("id",tx.campaign_id);
+        }
+        if(tx.purpose==="plus_subscription"){
+          const now=new Date().toISOString();
+          await admin.from("billing_subscriptions").update({status:"cancelled",cancel_at_period_end:false,updated_at:now})
+            .eq("user_id",tx.user_id).eq("last_payment_reference",reference);
+          await admin.from("seller_subscriptions").update({status:"cancelled",cancel_at_period_end:false,updated_at:now})
+            .eq("seller_id",tx.user_id).eq("plan_code","plus").eq("provider","paystack");
         }
       }
     }
