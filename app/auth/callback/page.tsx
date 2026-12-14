@@ -18,8 +18,11 @@ export default function AuthCallbackPage() {
       if (!session || !active || finishing) return;
       finishing = true;
       const metadata = session.user.user_metadata ?? {};
-      const requestedPlan = new URLSearchParams(window.location.search).get("plan");
+      const params = new URLSearchParams(window.location.search);
+      const requestedPlan = params.get("plan");
       const validPlan = requestedPlan === "plus" || requestedPlan === "enterprise" || requestedPlan === "campaign_access" ? requestedPlan : null;
+      const requestedBilling = params.get("billing");
+      const validBilling = requestedBilling === "annual" || requestedBilling === "monthly" ? requestedBilling : (metadata.requested_billing_period === "annual" ? "annual" : "monthly");
       const displayName =
         metadata.display_name ||
         metadata.full_name ||
@@ -29,7 +32,7 @@ export default function AuthCallbackPage() {
 
       const { data: profile } = await supabase
         .from("profiles")
-        .select("id,requested_plan")
+        .select("id,requested_plan,requested_billing_period")
         .eq("id", session.user.id)
         .maybeSingle();
 
@@ -39,14 +42,15 @@ export default function AuthCallbackPage() {
           display_name: displayName,
           account_type: "both",
           requested_plan: validPlan || metadata.requested_plan || "campaign_access",
+          requested_billing_period: validBilling,
         });
         if (profileError) {
           if (active) setMessage("Your sign-in succeeded, but your account profile could not be completed. Please return and try again.");
           finishing = false;
           return;
         }
-      } else if (validPlan && validPlan !== profile.requested_plan) {
-        const { error: planError } = await supabase.from("profiles").update({ requested_plan: validPlan }).eq("id", session.user.id);
+      } else if ((validPlan && validPlan !== profile.requested_plan) || validBilling !== profile.requested_billing_period) {
+        const { error: planError } = await supabase.from("profiles").update({ ...(validPlan ? {requested_plan: validPlan} : {}), requested_billing_period: validBilling }).eq("id", session.user.id);
         if (planError) {
           if (active) setMessage("Your sign-in succeeded, but we could not save the selected plan. Please open Plans & pricing from your workspace and retry.");
           finishing = false;
