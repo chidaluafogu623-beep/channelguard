@@ -59,7 +59,7 @@ Deno.serve(async (req:Request) => {
       return json(400,{error:"unsupported_campaign_currency_or_budget",message:"The initial Paystack integration accepts NGN campaign budgets only, with a ₦3,500 minimum."});
     }
     amountMinor = Math.round(Number(campaign.budget_amount) * 100);
-    metadata = {...metadata,campaign_id:campaign.id,campaign_name:campaign.id,purpose:"campaign_budget"};
+    metadata = {...metadata,campaign_id:campaign.id,purpose:"campaign_budget"};
   } else if (purpose === "plus_subscription") {
     billingPeriod = body.billing_period === "annual" ? "annual" : body.billing_period === "monthly" ? "monthly" : null;
     if (!billingPeriod) return json(400,{error:"valid_billing_period_required"});
@@ -67,12 +67,19 @@ Deno.serve(async (req:Request) => {
     if (error) return json(500,{error:"profile_lookup_failed"});
     if (profile?.requested_plan !== "plus") return json(403,{error:"plus_plan_not_selected",message:"Choose VANTORA Plus from the pricing page before starting checkout."});
     if (profile?.requested_billing_period !== billingPeriod) return json(409,{error:"billing_period_mismatch",message:"Your saved billing period does not match this checkout. Select the plan again."});
+    const now = new Date().toISOString();
+    const {data:existingSubscription,error:subscriptionLookupError} = await admin.from("billing_subscriptions")
+      .select("id,status,current_period_end").eq("user_id",user.id)
+      .in("status",["active","non_renewing","past_due"])
+      .gt("current_period_end",now).order("created_at",{ascending:false}).limit(1).maybeSingle();
+    if(subscriptionLookupError)return json(500,{error:"existing_subscription_lookup_failed"});
+    if(existingSubscription)return json(409,{error:"plus_already_active",message:"You already have a VANTORA Plus subscription with paid access remaining. Manage it from Billing & Transactions."});
     amountMinor = billingPeriod === "annual" ? 20000000 : 2000000;
     planCode = billingPeriod === "annual"
       ? Deno.env.get("PAYSTACK_PLUS_ANNUAL_PLAN_CODE") || null
       : Deno.env.get("PAYSTACK_PLUS_MONTHLY_PLAN_CODE") || null;
     if (!planCode) return json(503,{error:"paystack_plan_not_configured",message:"The Paystack test plan code has not been configured yet."});
-    metadata = {...metadata,purpose:"plus_subscription",billing_period:billingPeriod};
+    metadata = {...metadata,email:user.email.toLowerCase(),purpose:"plus_subscription",billing_period:billingPeriod,plan_code:planCode};
   } else {
     return json(400,{error:"unsupported_payment_purpose"});
   }
