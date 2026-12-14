@@ -178,6 +178,7 @@ export default function DashboardClient(){
    <a href="/discover" onClick={()=>setSidebarOpen(false)}>Discover offers</a>
    <details className="workspaceMenuGroup"><summary>Subscription</summary><div><span className="workspacePlanName">{requestedPlan==="plus"?"VANTORA Plus":requestedPlan==="enterprise"?"Enterprise":"Campaign access"}</span><small>{requestedPlan==="plus"||requestedPlan==="enterprise"?"Selected plan · not active until billing opens":"Pay-as-you-go access"}</small><a href="/pricing" onClick={()=>setSidebarOpen(false)}>View plans & pricing</a></div></details>
    <a href="/dashboard#campaign-workspace" onClick={()=>setSidebarOpen(false)}>Campaign workspace</a>
+   <a href="/billing" onClick={()=>setSidebarOpen(false)}>Billing & transactions</a>
    <button type="button" onClick={()=>{setSidebarOpen(false);void signOut();}}>Sign out</button>
   </div>
   <section className="dashIntro"><span className="eyebrow">YOUR WORKSPACE</span><h1>Make meaningful connections.</h1><p>Publish an offer, describe what you need, and explore relevant buyer-seller connections.</p></section>
