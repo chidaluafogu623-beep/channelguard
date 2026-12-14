@@ -1,25 +1,26 @@
 const steps = [
-  { number: "01", title: "Tell us what you need", text: "Buyers describe the product or service they are looking for, their budget, and where they need it." },
-  { number: "02", title: "Get relevant offers", text: "ChannelGuard connects genuine requests with sellers whose offers fit the requirements." },
-  { number: "03", title: "Track real outcomes", text: "Sellers can distinguish visits, enquiries, orders, and completed purchases instead of treating every click as a sale." },
+  { number: "01", title: "Share what you sell", text: "Bring a product, service, course or digital offer. Keep the store you already use — VANTORA is designed to work alongside it." },
+  { number: "02", title: "Reach relevant demand", text: "Campaigns are built around buyer needs, market fit and qualified opportunities — not empty impressions." },
+  { number: "03", title: "Measure what matters", text: "Follow referrals, enquiries and reported orders separately. Buyer-confirmed outcomes are clearly distinguished from clicks." },
 ];
 
 export default function Home() {
   return (
     <main>
-      <nav className="nav"><a className="brand" href="/">channel<span>guard</span></a><div className="navLinks"><a href="#how-it-works">How it works</a><a href="/discover">Discover offers</a><a className="navCta" href="/auth">Create account</a></div></nav>
+      <nav className="nav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="navLinks"><a href="#how-it-works">How it works</a><a href="/pricing">Pricing</a><a href="/discover">Explore</a><a className="navCta" href="/auth">Enter VANTORA ↗</a></div></nav>
       <section className="hero">
-        <div className="eyebrow"><span className="pulse" /> BUYER DEMAND, NOT EMPTY CLICKS</div>
-        <h1>Stop chasing customers.<br/><span>Meet people already looking.</span></h1>
-        <p className="heroText">ChannelGuard connects real buyer requests with relevant businesses — then helps track what happens after the introduction.</p>
-        <div className="heroActions"><a className="primaryButton" href="/auth">Create your account <span>↗</span></a><a className="secondaryButton" href="/discover">Browse offers</a></div>
-        <p className="finePrint">No promise of guaranteed sales. Just clearer connections and honest outcome tracking.</p>
-        <div className="signalCard"><div className="signalTop"><span>THE CHANNELGUARD LOOP</span><span className="liveDot">● PILOT DESIGN</span></div><div className="signalFlow"><div><b>01</b><strong>Buyer need</strong><small>Clear request</small></div><i>→</i><div><b>02</b><strong>Smart match</strong><small>Relevant offers</small></div><i>→</i><div><b>03</b><strong>Real outcome</strong><small>Verified status</small></div></div></div>
+        <div className="eyebrow"><span className="pulse" /> CUSTOMER ACQUISITION, REIMAGINED</div>
+        <h1>Your next customer<br/><span>is closer than you think.</span></h1>
+        <p className="heroText">VANTORA helps businesses reach people already looking for what they offer — connecting buyer demand to relevant businesses and making outcomes easier to measure.</p>
+        <div className="heroActions"><a className="primaryButton" href="/auth">Grow with VANTORA <span>↗</span></a><a className="secondaryButton" href="#how-it-works">See how it works</a></div>
+        <p className="finePrint">No guaranteed-sales claims. Clearer acquisition, transparent tracking and measurable progress.</p>
+        <div className="signalCard"><div className="signalTop"><span>THE VANTORA ADVANTAGE</span><span className="liveDot">● BUILT AROUND DEMAND</span></div><div className="signalFlow"><div><b>01</b><strong>Buyer intent</strong><small>Real needs</small></div><i>→</i><div><b>02</b><strong>Relevant reach</strong><small>Better matches</small></div><i>→</i><div><b>03</b><strong>Measured results</strong><small>Clear outcomes</small></div></div></div>
       </section>
-      <section className="section" id="how-it-works"><div className="sectionIntro"><span className="eyebrow">A BETTER WAY TO CONNECT</span><h2>Built around what buyers actually want.</h2></div><div className="steps">{steps.map((step) => <article className="step" key={step.number}><span>{step.number}</span><h3>{step.title}</h3><p>{step.text}</p></article>)}</div></section>
-      <section className="businessBand" id="for-businesses"><div><span className="eyebrow">FOR SELLERS</span><h2>Your product deserves more than another listing.</h2><p>Bring your existing store or checkout link. The pilot is being designed to help businesses understand buyer interest and track referrals transparently.</p></div><div className="bandNote"><strong>Start with what you have.</strong><span>Shopify · Selar · WooCommerce · Your own website · No store yet</span></div></section>
-      <section className="join" id="join-pilot"><span className="eyebrow">EARLY PILOT</span><h2>Help shape a more accountable customer network.</h2><p>Buyer and seller pilot registration will open after the core matching and privacy controls are ready.</p><span className="comingSoon">PILOT REGISTRATION COMING SOON</span></section>
-      <footer><a className="brand" href="/">channel<span>guard</span></a><span>Built for meaningful connections, measured honestly.</span></footer>
+      <section className="section" id="how-it-works"><div className="sectionIntro"><span className="eyebrow">A MORE ACCOUNTABLE WAY TO GROW</span><h2>Less guesswork. More meaningful connections.</h2><p className="sectionLead">VANTORA is being built to make customer acquisition simpler for businesses of every size.</p></div><div className="steps">{steps.map((step) => <article className="step" key={step.number}><span>{step.number}</span><h3>{step.title}</h3><p>{step.text}</p></article>)}</div></section>
+      <section className="businessBand" id="for-businesses"><div><span className="eyebrow">YOUR BUSINESS. YOUR CUSTOMERS.</span><h2>Keep your store. Change how you find customers.</h2><p>Use your existing Shopify, Selar, WooCommerce or website checkout. VANTORA is designed to help bring relevant demand to your business without forcing you to rebuild your store.</p></div><div className="bandNote"><strong>One acquisition network.</strong><span>Physical products · Digital products · Services · Courses · Ecommerce · Independent businesses</span></div></section>
+      <section className="pricingPreview"><div><span className="eyebrow">SIMPLE COMMERCIAL MODEL</span><h2>Pay for customer acquisition, not a place in a directory.</h2><p>Businesses will choose pay-as-you-go campaigns or a subscription with additional tools, capacity and priority features. Buyers can discover and request products without a seller subscription.</p></div><div className="pricingCards"><article><span>FLEXIBLE</span><h3>Campaign access</h3><p>Pay to activate a customer-acquisition campaign when you need it.</p></article><article className="featuredPlan"><span>MORE CONTROL</span><h3>VANTORA Plus</h3><p>Subscription perks for businesses that want ongoing campaigns, richer insights and advanced tools.</p></article></div><a className="textLink" href="/pricing">Explore the VANTORA model ↗</a><p className="finePrint">Public billing is not enabled yet. No payment is collected on this pilot site.</p></section>
+      <section className="join"><span className="eyebrow">BUILT FOR AMBITION</span><h2>Give your business a better route to its next customer.</h2><p>Start by creating your VANTORA account. Campaign activation and paid subscriptions will open after billing and acquisition operations are ready.</p><a className="primaryButton" href="/auth">Get started with VANTORA ↗</a></section>
+      <footer><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><span>Where demand meets business.</span></footer>
     </main>
   );
 }
