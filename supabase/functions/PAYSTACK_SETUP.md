@@ -27,7 +27,7 @@ The Paystack plan amounts and intervals must match the VANTORA target prices exa
 | Function | JWT verification | Purpose |
 | --- | --- | --- |
 | `paystack-initialize` | On | Creates a server-side Paystack checkout for an approved campaign or selected Plus plan |
-| `paystack-verify` | On | Authenticates the owner and verifies a returned transaction directly with Paystack |
+| `paystack-verify` | On | Authenticates the owner and verifies a returned transaction directly with Paystack |\n| `paystack-cancel-subscription` | On | Disables the owner’s recurring subscription in Paystack test mode |
 | `paystack-webhook` | Off | Validates Paystack's webhook signature before processing asynchronous payment/subscription events |
 
 Webhook URL after deployment:
