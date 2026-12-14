@@ -96,10 +96,14 @@ Deno.serve(async(req:Request)=>{
         // Recurring subscription charges may not have a VANTORA checkout reference.
         const customerCode=typeof data.customer?.customer_code==="string"?data.customer.customer_code:null;
         if(customerCode){
-          const {data:renewingSub}=await admin.from("billing_subscriptions").select("id,user_id,billing_period,current_period_end,provider_subscription_code")
+          const recurringPlanCode=String(data.plan?.plan_code||"");
+          const {data:renewingSub}=await admin.from("billing_subscriptions").select("id,user_id,billing_period,current_period_end,provider_subscription_code,provider_plan_code,amount_minor,currency")
             .eq("provider_customer_code",customerCode).in("status",["active","past_due","non_renewing"])
             .order("created_at",{ascending:false}).limit(1).maybeSingle();
-          if(renewingSub){
+          const recurringPaymentMatches=!!renewingSub && data.status==="success" &&
+            Number(data.amount)===Number(renewingSub.amount_minor) && data.currency===renewingSub.currency &&
+            !!recurringPlanCode && recurringPlanCode===renewingSub.provider_plan_code;
+          if(renewingSub && recurringPaymentMatches){
             const periodDays=renewingSub.billing_period==="annual"?365:30;
             const now=new Date();
             const previousEnd=renewingSub.current_period_end?new Date(renewingSub.current_period_end):now;
