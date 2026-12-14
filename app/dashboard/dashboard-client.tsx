@@ -11,7 +11,7 @@ type MatchOffer={listing_id:string;seller_id:string;title:string;description:str
 type SellerMatch={id:string;buyer_request_id:string;listing_id:string;buyer_id:string;status:string;created_at:string;buyer_requests:{title:string;details:string;category:string;budget_min:number|null;budget_max:number|null;currency:string|null;market:string|null;urgency:string;status:string}[]|null};
 type SaleReport={id:string;match_id:string;listing_id:string;seller_id:string;buyer_id:string;order_value:number;currency:string;status:string;seller_note:string|null;created_at:string};
 type DemandOpportunity={buyer_request_id:string;buyer_id:string;title:string;details:string;category:string;budget_min:number|null;budget_max:number|null;currency:string|null;market:string|null;urgency:string;created_at:string;match_reason:string};
-type Campaign={id:string;campaign_name:string;listing_id:string;objective:string;target_market:string|null;budget_amount:number;currency:string;duration_days:number;status:string;payment_status:string;created_at:string};
+type Campaign={id:string;campaign_name:string;listing_id:string;objective:string;target_market:string|null;budget_amount:number;currency:string;duration_days:number;status:string;payment_status:string;approval_status:string;created_at:string};
 type Subscription={plan_code:string;status:string;current_period_end:string|null;cancel_at_period_end:boolean};
 type UserNotification={id:string;notification_type:string;title:string;body:string;href:string;read_at:string|null;created_at:string};
 
@@ -73,7 +73,7 @@ export default function DashboardClient(){
    sb.from("matches").select("id,buyer_request_id,listing_id,buyer_id,status,created_at,buyer_requests(title,details,category,budget_min,budget_max,currency,market,urgency,status)").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("sale_reports").select("id,match_id,listing_id,seller_id,buyer_id,order_value,currency,status,seller_note,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("sale_reports").select("id,match_id,listing_id,seller_id,buyer_id,order_value,currency,status,seller_note,created_at").eq("buyer_id",user.id).order("created_at",{ascending:false}),
-   sb.from("seller_campaigns").select("id,campaign_name,listing_id,objective,target_market,budget_amount,currency,duration_days,status,payment_status,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
+   sb.from("seller_campaigns").select("id,campaign_name,listing_id,objective,target_market,budget_amount,currency,duration_days,status,payment_status,approval_status,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("seller_subscriptions").select("plan_code,status,current_period_end,cancel_at_period_end").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("user_notifications").select("id,notification_type,title,body,href,read_at,created_at").order("created_at",{ascending:false}).limit(20)
   ]);
