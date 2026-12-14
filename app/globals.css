@@ -63,3 +63,5 @@ footer{max-width:1240px;border-color:#e4e1d9}
 .discoverShell .dashIntro .primaryButton{display:inline-block;margin-top:15px}
 @media(max-width:760px){.discoverTools{grid-template-columns:1fr 1fr;padding:0 20px}.discoverTools .discoverSearch{grid-column:1/-1}.discoverCount{padding:0 20px}}
 @media(max-width:430px){.discoverTools{grid-template-columns:1fr}.discoverTools .discoverSearch{grid-column:auto}}
+
+.requestBudgetFields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.requestBudgetFields label{min-width:0}@media(max-width:520px){.requestBudgetFields{grid-template-columns:1fr}}
