@@ -51,6 +51,9 @@ export default function DashboardClient(){
  const [checkout,setCheckout]=useState("");
  const [market,setMarket]=useState("Nigeria");
  const [budget,setBudget]=useState("");
+ const [minimumBudget,setMinimumBudget]=useState("");
+ const [requestUrgency,setRequestUrgency]=useState("flexible");
+ const [fulfilmentPreference,setFulfilmentPreference]=useState("");
 
  async function load(){
   const sb=getSupabaseBrowserClient();
@@ -81,10 +84,13 @@ export default function DashboardClient(){
     const {error}=await sb.from("listings").insert({seller_id:userId,title,description,category,price:price?Number(price):null,currency:price?currency:null,checkout_url:checkout||null,target_market:market,status:"draft"});
     if(error)throw error;setMessage("Offer saved as a draft. Publish it when ready.");
    }else{
-    const {error}=await sb.from("buyer_requests").insert({buyer_id:userId,title,details:description,category,budget_max:budget?Number(budget):null,currency:budget?currency:null,market,urgency:"flexible",status:"open"});
+    const min=minimumBudget?Number(minimumBudget):null;
+    const max=budget?Number(budget):null;
+    if(min!==null&&max!==null&&min>max)throw new Error("Minimum budget cannot be higher than maximum budget.");
+    const {error}=await sb.from("buyer_requests").insert({buyer_id:userId,title,details:description,category,budget_min:min,budget_max:max,currency:(min!==null||max!==null)?currency:null,market,urgency:requestUrgency,fulfilment_preference:fulfilmentPreference||null,status:"open"});
     if(error)throw error;setMessage("Buyer request submitted. You can now search published offers for a possible match.");
    }
-   setTitle("");setDescription("");setPrice("");setBudget("");setCheckout("");await load();
+   setTitle("");setDescription("");setPrice("");setBudget("");setMinimumBudget("");setRequestUrgency("flexible");setFulfilmentPreference("");setCheckout("");await load();
   }catch(e){setMessage(e instanceof Error?e.message:"Could not save this yet.");}
   finally{setBusy(false);}
  }
