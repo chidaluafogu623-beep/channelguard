@@ -1,6 +1,7 @@
+import Link from "next/link";
 export default function CampaignsPage() {
   return <main className="campaignsPage">
-    <nav className="nav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="navLinks"><a href="/discover">Explore</a><a href="/pricing">Plans & pricing</a><a className="navCta" href="/dashboard#campaign-workspace">Workspace ↗</a></div></nav>
+    <nav className="nav"><Link className="brand" href="/">VANTORA<span className="brandMark">✦</span></Link><div className="navLinks"><a href="/discover">Explore</a><a href="/pricing">Plans & pricing</a><a className="navCta" href="/dashboard#campaign-workspace">Workspace ↗</a></div></nav>
     <header className="campaignsHero">
       <span className="eyebrow">VANTORA CAMPAIGNS</span>
       <h1>Put your offer<br/><span>in front of real demand.</span></h1>
@@ -13,6 +14,6 @@ export default function CampaignsPage() {
       <div className="campaignStep"><span>04</span><div><h2>Track delivery and outcomes</h2><p>Follow campaign delivery, qualified enquiries, checkout visits and buyer-confirmed outcomes as separate measurements. Clicks are not counted as sales.</p></div><small>YOUR RESULTS</small></div>
     </section>
     <section className="campaignAvailability"><div><span className="eyebrow">CURRENT PILOT STATUS</span><h2>Campaign preparation is available. Paid delivery is not open yet.</h2><p>Campaign Access includes up to 2 campaign briefs per month; Plus is planned to include up to 20. You can save a campaign draft in your workspace. The first delivery channels are being prepared: VANTORA Discovery sponsored placements and introductions to buyers who have posted matching open requests. Buyers can now opt in to a limited public demand board; private request details remain protected. Campaigns still require platform approval, a verified payment and a working audience-delivery process before these channels can run. Payment collection is not enabled, so drafts cannot currently be launched. No money will be collected.</p><a className="primaryButton" href="/dashboard#campaign-workspace">Prepare a campaign draft ↗</a></div><aside><strong>Before launch, every seller will see:</strong><ul><li>Your chosen campaign budget (₦3,500 minimum for NGN)</li><li>Which VANTORA channels are available for your audience</li><li>How budget is allocated and what delivery can realistically be estimated</li><li>Audience and placement details</li><li>Start and end dates</li><li>Cancellation and refund terms</li><li>Campaign status and delivery reporting</li></ul></aside></section>
-    <footer><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><span>Where demand meets business.</span></footer>
+    <footer><Link className="brand" href="/">VANTORA<span className="brandMark">✦</span></Link><span>Where demand meets business.</span></footer>
   </main>;
 }
