@@ -12,6 +12,7 @@ type SaleReport={id:string;match_id:string;listing_id:string;seller_id:string;bu
 type DemandOpportunity={buyer_request_id:string;buyer_id:string;title:string;details:string;category:string;budget_min:number|null;budget_max:number|null;currency:string|null;market:string|null;urgency:string;created_at:string;match_reason:string};
 type Campaign={id:string;campaign_name:string;listing_id:string;objective:string;target_market:string|null;budget_amount:number;currency:string;duration_days:number;status:string;payment_status:string;created_at:string};
 type Subscription={plan_code:string;status:string;current_period_end:string|null;cancel_at_period_end:boolean};
+type UserNotification={id:string;notification_type:string;title:string;body:string;href:string;read_at:string|null;created_at:string};
 
 export default function DashboardClient(){
  const router=useRouter();
@@ -25,6 +26,7 @@ export default function DashboardClient(){
  const [saleReports,setSaleReports]=useState<SaleReport[]>([]);
  const [campaigns,setCampaigns]=useState<Campaign[]>([]);
  const [subscriptions,setSubscriptions]=useState<Subscription[]>([]);
+ const [notifications,setNotifications]=useState<UserNotification[]>([]);
  const [campaignName,setCampaignName]=useState("");
  const [campaignListing,setCampaignListing]=useState("");
  const [campaignObjective,setCampaignObjective]=useState("qualified_leads");
@@ -60,17 +62,18 @@ export default function DashboardClient(){
   const {data:{user}}=await sb.auth.getUser();
   if(!user){router.replace("/auth");return;}
   setUserId(user.id);setEmail(user.email||"");
-  const [l,r,m,sellerSales,buyerSales,camps,subs]=await Promise.all([
+  const [l,r,m,sellerSales,buyerSales,camps,subs,notificationsResult]=await Promise.all([
    sb.from("listings").select("id,title,category,status,price,currency,target_market,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("buyer_requests").select("id,title,category,status,market,created_at").eq("buyer_id",user.id).order("created_at",{ascending:false}),
    sb.from("matches").select("id,buyer_request_id,listing_id,buyer_id,status,created_at,buyer_requests(title,details,category,budget_min,budget_max,currency,market,urgency,status)").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("sale_reports").select("id,match_id,listing_id,seller_id,buyer_id,order_value,currency,status,seller_note,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("sale_reports").select("id,match_id,listing_id,seller_id,buyer_id,order_value,currency,status,seller_note,created_at").eq("buyer_id",user.id).order("created_at",{ascending:false}),
    sb.from("seller_campaigns").select("id,campaign_name,listing_id,objective,target_market,budget_amount,currency,duration_days,status,payment_status,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
-   sb.from("seller_subscriptions").select("plan_code,status,current_period_end,cancel_at_period_end").eq("seller_id",user.id).order("created_at",{ascending:false})
+   sb.from("seller_subscriptions").select("plan_code,status,current_period_end,cancel_at_period_end").eq("seller_id",user.id).order("created_at",{ascending:false}),
+   sb.from("user_notifications").select("id,notification_type,title,body,href,read_at,created_at").order("created_at",{ascending:false}).limit(20)
   ]);
-  if(l.error)throw l.error;if(r.error)throw r.error;if(m.error)throw m.error;if(sellerSales.error)throw sellerSales.error;if(buyerSales.error)throw buyerSales.error;if(camps.error)throw camps.error;if(subs.error)throw subs.error;
-  setListings((l.data||[]) as Listing[]);setRequests((r.data||[]) as Request[]);setSellerMatches((m.data||[]) as SellerMatch[]);setCampaigns((camps.data||[]) as Campaign[]);setSubscriptions((subs.data||[]) as Subscription[]);
+  if(l.error)throw l.error;if(r.error)throw r.error;if(m.error)throw m.error;if(sellerSales.error)throw sellerSales.error;if(buyerSales.error)throw buyerSales.error;if(camps.error)throw camps.error;if(subs.error)throw subs.error;if(notificationsResult.error)throw notificationsResult.error;
+  setListings((l.data||[]) as Listing[]);setRequests((r.data||[]) as Request[]);setSellerMatches((m.data||[]) as SellerMatch[]);setCampaigns((camps.data||[]) as Campaign[]);setSubscriptions((subs.data||[]) as Subscription[]);setNotifications((notificationsResult.data||[]) as UserNotification[]);
   const {data:counts,error:countsError}=await sb.from("seller_checkout_click_counts").select("listing_id,checkout_clicks_30d");if(countsError)throw countsError;setClickCounts(Object.fromEntries((counts||[]).map(item=>[item.listing_id,Number(item.checkout_clicks_30d||0)])));
   const sales=[...(sellerSales.data||[]),...(buyerSales.data||[])];setSaleReports(Array.from(new Map(sales.map(s=>[s.id,s])).values()) as SaleReport[]);
  }
@@ -156,6 +159,10 @@ export default function DashboardClient(){
   const sb=getSupabaseBrowserClient();const {error}=await sb.from("sale_reports").update({status}).eq("id",id).eq("buyer_id",userId);
   if(error){setMessage(error.message);return;}setMessage(status==="buyer_confirmed"?"You confirmed this sale report.":"You disputed this sale report.");await load();
  }
+ async function markNotificationRead(id:string){
+  const sb=getSupabaseBrowserClient();const {error}=await sb.from("user_notifications").update({read_at:new Date().toISOString()}).eq("id",id).is("read_at",null);
+  if(error){setMessage(error.message);return;}setNotifications(items=>items.map(item=>item.id===id?{...item,read_at:new Date().toISOString()}:item));
+ }
  async function signOut(){const sb=getSupabaseBrowserClient();await sb.auth.signOut();router.push("/");router.refresh();}
 
  return <main className="dashShell">
@@ -182,7 +189,10 @@ export default function DashboardClient(){
     {message&&<p className="formMessage" role="status">{message}</p>}
    </div>
    <div className="dashPanel">
-    <h2>Your activity</h2><h3>Business offers ({listings.length})</h3>
+    <h2>Your activity</h2>
+    <h3>Notifications {notifications.some(n=>!n.read_at)&&<span className="notificationCount">{notifications.filter(n=>!n.read_at).length} new</span>}</h3>
+    {notifications.length?notifications.map(n=><article className={`activityItem notificationItem ${n.read_at?"notificationRead":""}`} key={n.id}><div className="notificationHeading"><strong>{n.title}</strong><small>{new Date(n.created_at).toLocaleString()}</small></div><p>{n.body}</p><div className="inlineActions"><a className="textLink" href={n.href}>Open workspace ↗</a>{!n.read_at&&<button className="miniAction" onClick={()=>markNotificationRead(n.id)}>Mark as read</button>}</div></article>):<p className="emptyState">New buyer and seller connection updates will appear here.</p>}
+    <h3 className="activityHeading">Business offers ({listings.length})</h3>
     {listings.length?listings.map(x=><article className="activityItem" key={x.id}><strong>{x.title}</strong><span>{x.category} · {x.status}</span><small>Checkout clicks in last 30 days: {clickCounts[x.id]??0}</small>{x.status==="draft"||x.status==="paused"?<button className="miniAction" onClick={()=>setListingStatus(x.id,"published")}>Publish offer</button>:x.status==="published"?<button className="miniAction" onClick={()=>setListingStatus(x.id,"paused")}>Pause offer</button>:null}</article>):<p className="emptyState">No offers yet.</p>}
     <h3 className="activityHeading">Buyer requests ({requests.length})</h3>
     {requests.length?requests.map(x=><article className="activityItem" key={x.id}><strong>{x.title}</strong><span>{x.category} · {x.status}</span>{x.status!=="closed"&&<><button className="miniAction" disabled={matching===x.id} onClick={()=>findMatches(x.id)}>{matching===x.id?"Searching…":"Find matching offers"}</button><button className="miniAction mutedAction" onClick={()=>closeRequest(x.id)}>Close request</button></>}{matchResults[x.id]?.map(offer=><div className="matchCard" key={offer.listing_id}><strong>{offer.title}</strong><span>{offer.category} · {offer.target_market||"Market not specified"}</span><p>{offer.description}</p>{offer.price!==null&&<b>{offer.currency||""} {offer.price}</b>}<small>{offer.match_reason}</small><button className="miniAction" onClick={()=>connectToSeller(x.id,offer)}>Connect with seller</button></div>)}</article>):<p className="emptyState">No requests yet.</p>}
