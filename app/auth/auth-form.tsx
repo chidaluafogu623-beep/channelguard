@@ -15,7 +15,7 @@ export default function AuthForm() {
   const [busy,setBusy] = useState(false);
   const [requestedPlan,setRequestedPlan] = useState<"campaign_access"|"plus"|"enterprise">("campaign_access");
   const [billingPeriod,setBillingPeriod] = useState<"monthly"|"annual">("monthly");
-  useEffect(() => { const params = new URLSearchParams(window.location.search); const plan=params.get("plan"); const billing=params.get("billing"); if (plan === "plus" || plan === "enterprise" || plan === "campaign_access") setRequestedPlan(plan); if (billing === "annual" || billing === "monthly") setBillingPeriod(billing); }, []);
+  useEffect(() => { const params = new URLSearchParams(window.location.search); const plan=params.get("plan"); const billing=params.get("billing"); const role=params.get("role"); if (plan === "plus" || plan === "enterprise" || plan === "campaign_access") setRequestedPlan(plan); if (billing === "annual" || billing === "monthly") setBillingPeriod(billing); if (role === "buyer" || role === "seller") setAccountType(role); }, []);
 
   async function continueWithGoogle() {
     setBusy(true); setMessage("");
