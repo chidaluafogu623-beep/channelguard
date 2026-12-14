@@ -166,3 +166,12 @@ footer{max-width:1240px;border-color:#e4e1d9}
 .campaignDraftState b{font-size:9px;letter-spacing:.1em;color:#a7854e}
 .campaignDraftActions{display:flex;gap:8px}
 @media(max-width:760px){.campaignWorkspace{padding:0 20px;margin:45px auto}.campaignWorkspaceHead{align-items:start;flex-direction:column}.campaignWorkspaceGrid{grid-template-columns:1fr;gap:25px}.campaignCostPanel{border-left:0;border-top:1px solid var(--line);padding:24px 0 0}.campaignDraftRow{grid-template-columns:1fr auto;gap:12px}.campaignDraftActions{grid-column:1/-1}.campaignFormPair{grid-template-columns:1fr}}
+
+
+.campaignDraftRow{grid-template-columns:minmax(0,1.1fr) auto minmax(240px,1fr) auto}
+.campaignMetrics{display:grid;grid-template-columns:repeat(4,minmax(45px,1fr));gap:10px}
+.campaignMetrics span{display:block;text-align:center;padding:8px 5px;border-left:1px solid var(--line)}
+.campaignMetrics b,.campaignMetrics small{display:block}
+.campaignMetrics b{font-size:15px;font-variant-numeric:tabular-nums}
+.campaignMetrics small{font-size:9px;color:var(--muted);margin-top:3px}
+@media(max-width:760px){.campaignDraftRow{grid-template-columns:minmax(0,1fr) auto}.campaignMetrics{grid-column:1/-1;grid-row:2}.campaignDraftActions{grid-column:1/-1}}
