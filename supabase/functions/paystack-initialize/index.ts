@@ -79,7 +79,7 @@ Deno.serve(async (req:Request) => {
       ? Deno.env.get("PAYSTACK_PLUS_ANNUAL_PLAN_CODE") || null
       : Deno.env.get("PAYSTACK_PLUS_MONTHLY_PLAN_CODE") || null;
     if (!planCode) return json(503,{error:"paystack_plan_not_configured",message:"The Paystack test plan code has not been configured yet."});
-    metadata = {...metadata,email:user.email.toLowerCase(),purpose:"plus_subscription",billing_period:billingPeriod};
+    metadata = {...metadata,email:user.email.toLowerCase(),purpose:"plus_subscription",billing_period:billingPeriod,plan_code:planCode};
   } else {
     return json(400,{error:"unsupported_payment_purpose"});
   }
