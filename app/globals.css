@@ -97,3 +97,24 @@ footer{max-width:1240px;border-color:#e4e1d9}
 .workspaceMenuGroup .workspacePlanName{color:#e4c99b;font-size:13px;font-weight:800}
 .workspaceMenuGroup small{color:#c3ccda;font-size:11px;line-height:1.5}
 .workspaceMenuGroup a{padding:9px 0;color:#fff;font-size:12px}
+
+
+/* Editorial campaign explainer: structured rows instead of repeated cards */
+.campaignsPage{min-height:100vh}
+.campaignsHero{max-width:980px;margin:0 auto;padding:88px 28px 55px}
+.campaignsHero h1{font-size:clamp(42px,6vw,70px);line-height:1.02;letter-spacing:-3.5px;margin:18px 0}
+.campaignsHero h1 span{color:#a7854e}
+.campaignsHero p{max-width:720px;color:var(--muted);font-size:15px;line-height:1.9}
+.campaignsProcess{max-width:980px;margin:0 auto;padding:0 28px 65px}
+.campaignStep{display:grid;grid-template-columns:54px minmax(0,1fr) 120px;gap:20px;align-items:start;padding:25px 0;border-top:1px solid var(--line)}
+.campaignStep>span{font-size:13px;color:#a7854e;font-weight:800;letter-spacing:.08em;padding-top:4px}
+.campaignStep h2{font-size:19px;margin:0 0 8px}
+.campaignStep p{max-width:650px;margin:0;color:var(--muted);font-size:13px;line-height:1.8}
+.campaignStep>small{justify-self:end;color:#8b806d;font-size:9px;font-weight:800;letter-spacing:.13em;padding-top:6px}
+.campaignAvailability{max-width:980px;margin:0 auto 85px;padding:35px 28px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;grid-template-columns:1.3fr .7fr;gap:55px}
+.campaignAvailability h2{font-size:clamp(25px,3vw,36px);letter-spacing:-1.4px;line-height:1.15;margin:14px 0}
+.campaignAvailability p{font-size:13px;line-height:1.85;color:var(--muted);margin-bottom:22px}
+.campaignAvailability aside{border-left:1px solid var(--line);padding-left:28px}
+.campaignAvailability aside strong{font-size:13px}
+.campaignAvailability ul{padding-left:18px;color:var(--muted);font-size:12px;line-height:2.1}
+@media(max-width:650px){.campaignsHero{padding:65px 20px 38px}.campaignsProcess{padding:0 20px 45px}.campaignStep{grid-template-columns:35px minmax(0,1fr);gap:12px}.campaignStep>small{grid-column:2;justify-self:start;padding-top:0}.campaignAvailability{grid-template-columns:1fr;gap:22px;margin:0 20px 60px;padding:28px 0}.campaignAvailability aside{border-left:0;border-top:1px solid var(--line);padding:22px 0 0}}
