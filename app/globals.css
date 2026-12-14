@@ -50,3 +50,6 @@ footer{max-width:1240px;border-color:#e4e1d9}
 .leadCard>p{margin:9px 0;color:#43516a;font-size:13px;line-height:1.65}
 .leadCard>small{display:block;margin:8px 0;color:#65728a}
 .leadCard>.eyebrow{display:block;margin-bottom:7px;color:#8b6c37;font-size:10px;letter-spacing:.12em;font-weight:800}
+
+/* Google sign-in mark */
+.authCard .secondaryButton{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:11px;border:1px solid #d9deea;border-radius:8px;background:#fff;color:#263247;font-weight:700;cursor:pointer}.authCard .secondaryButton:hover{background:#f8f9fc}.googleG{font-family:Arial,sans-serif;font-size:21px;font-weight:800;line-height:1;background:conic-gradient(from -45deg,#4285f4 0deg 90deg,#34a853 90deg 180deg,#fbbc05 180deg 245deg,#ea4335 245deg 300deg,#4285f4 300deg 360deg);-webkit-background-clip:text;background-clip:text;color:transparent}.authDivider{display:flex;align-items:center;gap:12px;margin:20px 0 0;color:#8791a3;font-size:11px;text-transform:none}.authDivider:before,.authDivider:after{content:"";height:1px;flex:1;background:#e5e8ef}
