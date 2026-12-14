@@ -7,12 +7,12 @@ const steps = [
 export default function Home() {
   return (
     <main>
-      <nav className="nav"><a className="brand" href="/">channel<span>guard</span></a><div className="navLinks"><a href="#how-it-works">How it works</a><a href="#for-businesses">For businesses</a><a className="navCta" href="#join-pilot">Join the pilot</a></div></nav>
+      <nav className="nav"><a className="brand" href="/">channel<span>guard</span></a><div className="navLinks"><a href="#how-it-works">How it works</a><a href="/discover">Discover offers</a><a className="navCta" href="/auth">Create account</a></div></nav>
       <section className="hero">
         <div className="eyebrow"><span className="pulse" /> BUYER DEMAND, NOT EMPTY CLICKS</div>
         <h1>Stop chasing customers.<br/><span>Meet people already looking.</span></h1>
         <p className="heroText">ChannelGuard connects real buyer requests with relevant businesses — then helps track what happens after the introduction.</p>
-        <div className="heroActions"><a className="primaryButton" href="#join-pilot">Explore the pilot <span>↗</span></a><a className="secondaryButton" href="#how-it-works">See how it works</a></div>
+        <div className="heroActions"><a className="primaryButton" href="/auth">Create your account <span>↗</span></a><a className="secondaryButton" href="/discover">Browse offers</a></div>
         <p className="finePrint">No promise of guaranteed sales. Just clearer connections and honest outcome tracking.</p>
         <div className="signalCard"><div className="signalTop"><span>THE CHANNELGUARD LOOP</span><span className="liveDot">● PILOT DESIGN</span></div><div className="signalFlow"><div><b>01</b><strong>Buyer need</strong><small>Clear request</small></div><i>→</i><div><b>02</b><strong>Smart match</strong><small>Relevant offers</small></div><i>→</i><div><b>03</b><strong>Real outcome</strong><small>Verified status</small></div></div></div>
       </section>
