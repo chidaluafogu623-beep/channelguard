@@ -59,7 +59,7 @@ Deno.serve(async (req:Request) => {
       return json(400,{error:"unsupported_campaign_currency_or_budget",message:"The initial Paystack integration accepts NGN campaign budgets only, with a ₦3,500 minimum."});
     }
     amountMinor = Math.round(Number(campaign.budget_amount) * 100);
-    metadata = {...metadata,campaign_id:campaign.id,campaign_name:campaign.id,purpose:"campaign_budget"};
+    metadata = {...metadata,campaign_id:campaign.id,purpose:"campaign_budget"};
   } else if (purpose === "plus_subscription") {
     billingPeriod = body.billing_period === "annual" ? "annual" : body.billing_period === "monthly" ? "monthly" : null;
     if (!billingPeriod) return json(400,{error:"valid_billing_period_required"});
@@ -72,7 +72,7 @@ Deno.serve(async (req:Request) => {
       ? Deno.env.get("PAYSTACK_PLUS_ANNUAL_PLAN_CODE") || null
       : Deno.env.get("PAYSTACK_PLUS_MONTHLY_PLAN_CODE") || null;
     if (!planCode) return json(503,{error:"paystack_plan_not_configured",message:"The Paystack test plan code has not been configured yet."});
-    metadata = {...metadata,purpose:"plus_subscription",billing_period:billingPeriod};
+    metadata = {...metadata,email:user.email.toLowerCase(),purpose:"plus_subscription",billing_period:billingPeriod};
   } else {
     return json(400,{error:"unsupported_payment_purpose"});
   }
