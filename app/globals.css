@@ -87,3 +87,13 @@ footer{max-width:1240px;border-color:#e4e1d9}
 .pricingAccordionBody ul{padding-left:19px;margin:12px 0 20px;font-size:13px;line-height:2;color:var(--muted)}
 .billingNotice{display:block;margin-top:12px;font-size:11px;line-height:1.6;color:var(--muted)}
 @media(max-width:620px){.pricingOption{align-items:flex-start;flex-direction:column;gap:14px}.pricingOptions{padding:10px 20px 45px}.pricingHero{padding-left:20px;padding-right:20px}}
+
+.workspaceMenuGroup{border-top:1px solid #536079;border-bottom:1px solid #536079;padding:5px 0}
+.workspaceMenuGroup summary{padding:13px 15px;color:#e9edf5;font-size:13px;font-weight:700;cursor:pointer;list-style:none}
+.workspaceMenuGroup summary::-webkit-details-marker{display:none}
+.workspaceMenuGroup summary:after{content:"+";float:right;color:#e4c99b;font-size:18px;font-weight:400}
+.workspaceMenuGroup[open] summary:after{content:"−"}
+.workspaceMenuGroup>div{display:flex;flex-direction:column;gap:7px;padding:4px 15px 13px}
+.workspaceMenuGroup .workspacePlanName{color:#e4c99b;font-size:13px;font-weight:800}
+.workspaceMenuGroup small{color:#c3ccda;font-size:11px;line-height:1.5}
+.workspaceMenuGroup a{padding:9px 0;color:#fff;font-size:12px}
