@@ -43,12 +43,12 @@ export default function AdminCampaignReviewPage(){
   <section className="dashIntro"><span className="eyebrow">CAMPAIGN REVIEW TEAM</span><h1>Campaign review</h1><p>Review campaign offers before paid activation. Every decision is recorded with the administrator and review note.</p></section>
   {checking?<p>Checking access…</p>:!allowed?<p className="emptyState">Access restricted. This page is available only to authorized VANTORA campaign reviewers.</p>:<>
    <section className="dashPanel"><h2>Pending campaigns ({items.length})</h2>
-    {items.length?items.map(item=>{const listing=Array.isArray(item.listings)?item.listings[0]:item.listings;return <article className="activityItem" key={item.id}>
-     <strong>{item.campaign_name}</strong><span>{listing?.title||"Offer"} · {listing?.category||"Category not available"}</span>
+    {items.length?items.map(item=><article className="activityItem" key={item.id}>
+     <strong>{item.campaign_name}</strong>
      <small>{item.currency} {Number(item.budget_amount).toLocaleString()} budget · {item.target_market||"Market not set"} · {item.duration_days} days</small>
      <label>Review note<textarea value={notes[item.id]||""} onChange={e=>setNotes(prev=>({...prev,[item.id]:e.target.value.slice(0,1000)}))} maxLength={1000} rows={3} placeholder="Record the reason for rejection, or any approval notes."/></label>
      <div className="inlineActions"><button className="primaryButton" disabled={busy===item.id} onClick={()=>void review(item.id,"approve")}>{busy===item.id?"Saving…":"Approve"}</button><button className="miniAction mutedAction" disabled={busy===item.id||!(notes[item.id]||"").trim()} onClick={()=>void review(item.id,"reject")}>Reject with reason</button></div>
-    </article>}):<p className="emptyState">No campaigns are waiting for review.</p>}
+    </article>):<p className="emptyState">No campaigns are waiting for review.</p>}
    </section>
    <section className="dashPanel"><h2>Recent review history</h2>{events.length?events.map(event=>{const campaign=Array.isArray(event.seller_campaigns)?event.seller_campaigns[0]:event.seller_campaigns;return <article className="activityItem" key={event.id}><strong>{campaign?.campaign_name||"Campaign"}</strong><span>{event.decision==="approved"?"Approved":"Rejected"} · {new Date(event.created_at).toLocaleString()}</span>{event.note&&<small>Note: {event.note}</small>}</article>}):<p className="emptyState">No review decisions have been recorded yet.</p>}</section>
   </>}
