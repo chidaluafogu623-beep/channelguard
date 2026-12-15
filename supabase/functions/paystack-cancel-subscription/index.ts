@@ -9,7 +9,7 @@ Deno.serve(async(req:Request)=>{
  const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
  const secret=Deno.env.get("PAYSTACK_SECRET_KEY"),mode=Deno.env.get("PAYSTACK_MODE")||"test";
  if(!url||!anon||!service)return json(503,{error:"billing_backend_not_configured"});
- if(mode!=="test"||!secret?.startsWith("sk_test_"))return json(503,{error:"test_billing_not_configured"});
+ if(mode!=="live"||!secret?.startsWith("sk_live_"))return json(503,{error:"billing_not_enabled",message:"Subscription management is disabled until the adult-managed Paystack merchant account is approved and live billing is enabled."});
  const userClient=createClient(url,anon,{global:{headers:{Authorization:auth}},auth:{persistSession:false,autoRefreshToken:false}});
  const {data:userData,error:userError}=await userClient.auth.getUser();const user=userData?.user;
  if(userError||!user)return json(401,{error:"invalid_session"});
