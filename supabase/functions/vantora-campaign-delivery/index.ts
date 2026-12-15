@@ -32,6 +32,22 @@ Deno.serve(async (req: Request) => {
   if (!serviceAuthorized && !cronAuthorized) return reply({ error: "Forbidden" }, 403);
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
+  const { data: pricing, error: pricingError } = await db.from("campaign_pricing_config")
+    .select("enabled,qualified_lead_cost,currency").eq("id", true).maybeSingle();
+  if (pricingError) return reply({ error: "Campaign pricing configuration could not be checked." }, 500);
+  const pricingPauseReason = "Campaign delivery is paused: qualified-lead pricing has not been configured.";
+  if (!pricing?.enabled || !Number(pricing.qualified_lead_cost) || Number(pricing.qualified_lead_cost) <= 0) {
+    const { data: pausedJobs, error: pauseError } = await db.from("campaign_delivery_jobs")
+      .update({ status: "paused", last_error: pricingPauseReason, updated_at: new Date().toISOString() })
+      .eq("status", "queued").select("id");
+    if (pauseError) return reply({ error: "Campaign jobs could not be safely paused." }, 500);
+    return reply({ processed_jobs: 0, paused_jobs: pausedJobs?.length ?? 0,
+      note: "Delivery remains paused until a qualified-lead price is configured and enabled." });
+  }
+  const { error: resumeError } = await db.from("campaign_delivery_jobs")
+    .update({ status: "queued", last_error: null, queued_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq("status", "paused").eq("last_error", pricingPauseReason);
+  if (resumeError) return reply({ error: "Previously paused campaign jobs could not be resumed." }, 500);
   const now = new Date().toISOString();
   const { data: jobs, error } = await db.from("campaign_delivery_jobs")
     .select("id,campaign_id,seller_id,attempts").eq("status", "queued")
