@@ -19,21 +19,21 @@ Set these as Supabase Edge Function secrets, never as `NEXT_PUBLIC_*` variables 
 
 Supabase supplies `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Never expose the service-role key in the Next.js client.
 
-The Paystack plan amounts and intervals must match the VANTORA target prices exactly. The integration checks the received amount in kobo before granting entitlements.
+The Paystack plan amounts and intervals must match the VANTORA prices exactly. The integration checks the received amount in kobo before granting entitlements.
 
 ## Functions
 
 | Function | JWT verification | Purpose |
 | --- | --- | --- |
 | `paystack-initialize` | On | Creates a server-side Paystack checkout for an approved campaign or selected Plus plan |
-| `paystack-verify` | On | Authenticates the owner and verifies a returned transaction directly with Paystack |\n| `paystack-cancel-subscription` | On | Disables the owner’s recurring subscription in Paystack test mode |
+| `paystack-verify` | On | Authenticates the owner and verifies a returned transaction directly with Paystack |\n| `paystack-cancel-subscription` | On | Disables the owner’s recurring subscription in Paystack live mode after approval |
 | `paystack-webhook` | Off | Validates Paystack's webhook signature before processing asynchronous payment/subscription events |
 
 Webhook URL after deployment:
 
 `https://fpblfuzzshvegossqypf.supabase.co/functions/v1/paystack-webhook`
 
-Configure the webhook in the Paystack **test** dashboard. Subscribe to at least `charge.success`, `subscription.create`, `invoice.payment_failed`, `subscription.not_renew`, `subscription.disable`, and `refund.processed`.
+Configure the webhook in the Paystack live dashboard only after approval and launch review. Subscribe to at least `charge.success`, `subscription.create`, `invoice.payment_failed`, `subscription.not_renew`, `subscription.disable`, and `refund.processed`.
 
 ## Initial supported billing
 
