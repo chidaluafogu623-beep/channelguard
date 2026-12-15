@@ -183,6 +183,7 @@ export default function DashboardClient(){
   <nav className="nav workspaceNav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="workspaceNavActions"><span className="userEmail">{email}</span><button className="workspaceMenuToggle" type="button" aria-expanded={sidebarOpen} aria-controls="workspace-menu" onClick={()=>setSidebarOpen(value=>!value)}>{sidebarOpen?"Close menu":"Menu"} <span aria-hidden="true">{sidebarOpen?"−":"☰"}</span></button></div></nav>
   <div id="workspace-menu" className="workspaceMenu" hidden={!sidebarOpen}>
    <a href="/dashboard" onClick={()=>setSidebarOpen(false)}>Overview</a>
+   <a href="/dashboard/import" onClick={()=>setSidebarOpen(false)}>Import product catalogue</a>
    <a href="/discover" onClick={()=>setSidebarOpen(false)}>Discover offers</a>
    <a href="/demand" onClick={()=>setSidebarOpen(false)}>Public buyer demand</a>
    <details className="workspaceMenuGroup"><summary>Subscription</summary><div><span className="workspacePlanName">{requestedPlan==="plus"?"VANTORA Plus":requestedPlan==="enterprise"?"Enterprise":"Campaign access"}</span><small>{requestedPlan==="plus"||requestedPlan==="enterprise"?"Selected plan · not active until billing opens":"Pay-as-you-go access"}</small><a href="/pricing" onClick={()=>setSidebarOpen(false)}>View plans & pricing</a></div></details>
