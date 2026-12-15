@@ -7,7 +7,7 @@ type BuyerRequest = {
 };
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-vantora-cron-token",
 };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...cors, "Content-Type": "application/json" },
@@ -19,7 +19,12 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !serviceKey) return reply({ error: "Server configuration is incomplete." }, 500);
-  if (req.headers.get("Authorization") !== `Bearer ${serviceKey}`) return reply({ error: "Forbidden" }, 403);
+  const bearer = req.headers.get("Authorization") ?? "";
+  const cronToken = req.headers.get("x-vantora-cron-token") ?? "";
+  const expectedCronToken = Deno.env.get("VANTORA_CRON_TOKEN") ?? "";
+  const serviceAuthorized = bearer === `Bearer ${serviceKey}`;
+  const cronAuthorized = Boolean(expectedCronToken) && cronToken === expectedCronToken;
+  if (!serviceAuthorized && !cronAuthorized) return reply({ error: "Forbidden" }, 403);
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false } });
   const now = new Date().toISOString();
