@@ -28,5 +28,5 @@ Deno.serve(async(req:Request)=>{
  const now=new Date().toISOString();
  await admin.from("billing_subscriptions").update({status:"cancelled",cancel_at_period_end:false,updated_at:now}).eq("id",sub.id);
  await admin.from("seller_subscriptions").update({status:"cancelled",cancel_at_period_end:false,updated_at:now}).eq("provider_subscription_id",sub.provider_subscription_code).eq("seller_id",user.id);
- return json(200,{cancelled:true,message:"The recurring subscription has been disabled in Paystack test mode."});
+ return json(200,{cancelled:true,message:"The recurring subscription has been disabled in Paystack live mode."});
 });
