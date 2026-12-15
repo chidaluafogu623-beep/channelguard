@@ -97,8 +97,10 @@ export default function DashboardClient(){
    const sb=getSupabaseBrowserClient();
    if(tab==="listing"){
     if(imageUrl.trim()&&!/^https:\/\//i.test(imageUrl.trim()))throw new Error("Product image links must start with https://.");
-    const {error}=await sb.from("listings").insert({seller_id:userId,title,description,category,price:price?Number(price):null,currency:price?currency:null,checkout_url:checkout||null,image_url:imageUrl.trim()||null,target_market:market,status:"draft"});
-    if(error)throw error;setMessage("Offer saved as a draft. Publish it when ready.");
+    const submitter=(e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null;
+    const publishNow=submitter?.value==="publish";
+    const {error}=await sb.from("listings").insert({seller_id:userId,title,description,category,price:price?Number(price):null,currency:price?currency:null,checkout_url:checkout||null,image_url:imageUrl.trim()||null,target_market:market,status:publishNow?"published":"draft"});
+    if(error)throw error;setMessage(publishNow?"Offer published to VANTORA discovery.":"Offer saved as a draft. You can publish it later from Your activity.");
    }else{
     const min=minimumBudget?Number(minimumBudget):null;
     const max=budget?Number(budget):null;
@@ -218,7 +220,7 @@ export default function DashboardClient(){
      <label>Category<input value={category} onChange={e=>setCategory(e.target.value)} required/></label>
      <label>Market / location<input value={market} onChange={e=>setMarket(e.target.value)}/></label>
      {tab==="listing"?<><label>Price (optional)<input type="number" min="0" step="0.01" value={price} onChange={e=>setPrice(e.target.value)}/></label>{price&&<label>Currency<input value={currency} onChange={e=>setCurrency(e.target.value.toUpperCase().slice(0,3))} maxLength={3}/></label>}<label>Existing checkout or store link (optional)<input type="url" placeholder="https://" value={checkout} onChange={e=>setCheckout(e.target.value)}/></label><label>Product image URL (optional)<input type="url" placeholder="https://your-image.jpg" value={imageUrl} onChange={e=>setImageUrl(e.target.value)}/><small>Use a direct HTTPS image link. Avoid private or temporary links.</small></label></>:<><div className="requestBudgetFields"><label>Minimum budget (optional)<input type="number" min="0" step="0.01" value={minimumBudget} onChange={e=>setMinimumBudget(e.target.value)}/></label><label>Maximum budget (optional)<input type="number" min="0" step="0.01" value={budget} onChange={e=>setBudget(e.target.value)}/></label></div><label>Budget currency<input value={currency} onChange={e=>setCurrency(e.target.value.toUpperCase().slice(0,3))} maxLength={3}/></label><label>How soon do you need it?<select value={requestUrgency} onChange={e=>setRequestUrgency(e.target.value)}><option value="urgent">As soon as possible</option><option value="within_week">Within a week</option><option value="within_month">Within a month</option><option value="flexible">Flexible</option></select></label><label>Delivery or fulfilment preference (optional)<input value={fulfilmentPreference} onChange={e=>setFulfilmentPreference(e.target.value)} maxLength={500} placeholder="e.g. digital delivery, pickup, delivery to Lagos"/></label><label className="requestVisibilityChoice"><input type="checkbox" checked={shareRequest} onChange={e=>setShareRequest(e.target.checked)}/> Show a limited version of this request on VANTORA’s public buyer-demand board. Your name, contact details and full description will not be displayed.</label></>}
-     <button className="primaryButton" disabled={busy}>{busy?"Saving…":tab==="listing"?"Save offer as draft":"Submit buyer request"}</button>
+     {tab==="listing"?<div className="inlineActions"><button className="primaryButton" type="submit" name="offerAction" value="publish" disabled={busy}>{busy?"Saving…":"Publish offer"}</button><button className="miniAction" type="submit" name="offerAction" value="draft" disabled={busy}>Save as draft</button></div>:<button className="primaryButton" disabled={busy}>Submit buyer request</button>}
     </form>
     {message&&<p className="formMessage" role="status">{message}</p>}
    </div>
