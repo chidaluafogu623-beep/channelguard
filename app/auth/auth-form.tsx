@@ -24,7 +24,7 @@ export default function AuthForm() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `https://channelguard-next.vercel.app/auth/callback?plan=${requestedPlan}&billing=${billingPeriod}&role=${accountType}`,
+          redirectTo: `https://channelguard-nu.vercel.app/auth/callback?plan=${requestedPlan}&billing=${billingPeriod}&role=${accountType}`,
           queryParams: { access_type: "online", prompt: "select_account" },
         },
       });
@@ -41,7 +41,7 @@ export default function AuthForm() {
     try {
       const supabase = getSupabaseBrowserClient();
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: "https://channelguard-next.vercel.app/auth/reset",
+        redirectTo: "https://channelguard-nu.vercel.app/auth/reset",
       });
       if (error) throw error;
       setMessage("If an account exists for that email, a password reset link has been sent.");
@@ -55,7 +55,7 @@ export default function AuthForm() {
     try {
       const supabase = getSupabaseBrowserClient();
       if (mode === "signup") {
-        const {data,error} = await supabase.auth.signUp({email,password,options:{data:{display_name:name,account_type:accountType,requested_plan:requestedPlan,requested_billing_period:billingPeriod},emailRedirectTo:`https://channelguard-next.vercel.app/auth/callback?plan=${requestedPlan}&billing=${billingPeriod}&role=${accountType}`}});
+        const {data,error} = await supabase.auth.signUp({email,password,options:{data:{display_name:name,account_type:accountType,requested_plan:requestedPlan,requested_billing_period:billingPeriod},emailRedirectTo:`https://channelguard-nu.vercel.app/auth/callback?plan=${requestedPlan}&billing=${billingPeriod}&role=${accountType}`}});
         if (error) throw error;
         if (data.user && data.session) {
           const {error:profileError}=await supabase.from("profiles").upsert({id:data.user.id,display_name:name,account_type:accountType,requested_plan:requestedPlan,requested_billing_period:billingPeriod});
