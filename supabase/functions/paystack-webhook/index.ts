@@ -16,7 +16,7 @@ function safeEqual(a:string,b:string){
 async function validSignature(req:Request,raw:string){
   const apiSecret=Deno.env.get("PAYSTACK_SECRET_KEY");
   const supplied=req.headers.get("x-paystack-signature");
-  if(!supplied||!apiSecret?.startsWith("sk_test_"))return false;
+  if(Deno.env.get("PAYSTACK_MODE")!=="live"||!supplied||!apiSecret?.startsWith("sk_live_"))return false;
   const expected=await hmac(apiSecret,raw);
   return safeEqual(supplied,expected);
 }
