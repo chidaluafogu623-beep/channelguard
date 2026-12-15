@@ -3,7 +3,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import DiscoverClient from "./discover-client";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Discover products and services", description: "Explore published products, services and digital offers from businesses on VANTORA.", alternates: { canonical: "https://channelguard-next.vercel.app/discover" }, openGraph: { title: "Discover offers | VANTORA", description: "Explore published products and services on VANTORA." } };
+export const metadata: Metadata = { title: "Discover products and services", description: "Explore published products, services and digital offers from businesses on VANTORA.", alternates: { canonical: "https://channelguard-next.vercel.app/discover" }, openGraph: { title: "Discover offers | VANTORA", description: "Explore published products and services on VANTORA.", url: "https://channelguard-next.vercel.app/discover" } };
 
 export default async function DiscoverPage() {
   const supabase = getSupabaseBrowserClient();
