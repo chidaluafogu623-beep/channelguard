@@ -12,6 +12,23 @@ export default function DemandBoardClient({requests}:{requests:PublicDemand[]}){
   setBusy(request.id);setMessage("");
   try{
    const sb=getSupabaseBrowserClient();
+   // Check for an existing introduction first. The matching RPC intentionally
+   // omits already-introduced pairs, so checking it afterwards would mislabel
+   // a duplicate as a category/market/budget mismatch.
+   const {data:existingMatch,error:existingMatchError}=await sb
+    .from("matches")
+    .select("id,status")
+    .eq("buyer_request_id",request.id)
+    .eq("listing_id",selectedListing)
+    .eq("seller_id",userId)
+    .neq("status","dismissed")
+    .maybeSingle();
+   if(existingMatchError)throw existingMatchError;
+   if(existingMatch){
+    setConnected(old=>old.includes(request.id)?old:[...old,request.id]);
+    setMessage("You have already introduced this offer to this buyer request. The existing introduction is still available in the buyer's VANTORA workspace.");
+    return;
+   }
    const {data,error}=await sb.rpc("find_buyer_demand_matches",{p_listing_id:selectedListing});
    if(error)throw error;
    const match=(data||[]).find((item:{buyer_request_id:string})=>item.buyer_request_id===request.id) as {buyer_id:string;match_reason:string}|undefined;
