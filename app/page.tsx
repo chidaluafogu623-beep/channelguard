@@ -7,7 +7,7 @@ const steps = [
 export default function Home() {
   return (
     <main>
-      <nav className="nav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="navLinks"><a href="#how-it-works">How it works</a><a href="/pricing">Pricing</a><a href="/discover">Explore</a><a href="/demand">Buyer demand</a><a className="navCta" href="/auth">Enter VANTORA ↗</a></div></nav>
+      <nav className="nav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="navLinks"><a href="#how-it-works">How it works</a><a href="/pricing">Pricing</a><a href="/discover">Explore</a><a href="/demand">Buyer demand</a><a className="navCta" href="/discover">Explore marketplace ↗</a></div></nav>
       <section className="hero">
         <div className="eyebrow"><span className="pulse" /> CUSTOMER ACQUISITION, REIMAGINED</div>
         <h1>Your next customer<br/><span>is closer than you think.</span></h1>
