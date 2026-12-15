@@ -22,7 +22,7 @@ Deno.serve(async (req:Request) => {
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const secret = Deno.env.get("PAYSTACK_SECRET_KEY");
   const mode = Deno.env.get("PAYSTACK_MODE") || "test";
-  const siteUrl = Deno.env.get("VANTORA_SITE_URL") || "https://channelguard-next.vercel.app";
+  const siteUrl = Deno.env.get("VANTORA_SITE_URL") || "https://channelguard-nu.vercel.app";
   if (!url || !anon || !service) return json(503,{error:"billing_backend_not_configured"});
   if (mode !== "test" || !secret || !secret.startsWith("sk_test_")) {
     return json(503,{error:"test_billing_not_configured",message:"Only Paystack test mode is permitted until the merchant account is adult-managed and live billing is formally enabled."});
