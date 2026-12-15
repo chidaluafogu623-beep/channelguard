@@ -8,9 +8,9 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json(405,{error:"method_not_allowed"});
  const auth=req.headers.get("Authorization");if(!auth)return json(401,{error:"authentication_required"});
  const url=Deno.env.get("SUPABASE_URL"),anon=Deno.env.get("SUPABASE_ANON_KEY"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
- const secret=Deno.env.get("PAYSTACK_SECRET_KEY"),mode=Deno.env.get("PAYSTACK_MODE")||"test";
+ const secret=Deno.env.get("PAYSTACK_SECRET_KEY"),mode=Deno.env.get("PAYSTACK_MODE")||"disabled";
  if(!url||!anon||!service)return json(503,{error:"billing_backend_not_configured"});
- if(mode!=="test"||!secret?.startsWith("sk_test_"))return json(503,{error:"test_billing_not_configured"});
+ if(mode!=="live"||!secret?.startsWith("sk_live_"))return json(503,{error:"billing_not_enabled",message:"VANTORA payment verification is disabled until the adult-managed Paystack merchant account is approved and live billing is enabled."});
  let body:Record<string,unknown>;try{body=await req.json();}catch{return json(400,{error:"invalid_json"});}
  const reference=typeof body.reference==="string"?body.reference:"";
  if(!/^VANTORA-[0-9a-f-]{36}$/i.test(reference))return json(400,{error:"invalid_reference"});
