@@ -4,7 +4,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import ShareOfferButton from "./share-button";
 
 export const revalidate = 60;
-const siteUrl = "https://channelguard-next.vercel.app";
+const siteUrl = "https://channelguard-nu.vercel.app";
 
 async function getOffer(id:string){
  const sb=getSupabaseBrowserClient();
