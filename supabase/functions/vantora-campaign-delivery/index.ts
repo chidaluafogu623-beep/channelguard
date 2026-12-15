@@ -2,9 +2,14 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 type BuyerRequest = {
-  id: string; buyer_id: string; title: string; category: string;
-  market: string | null; budget_max: number | null; currency: string | null;
+  id: string; buyer_id: string; title: string; details: string | null; category: string;
+  market: string | null; budget_min: number | null; budget_max: number | null; currency: string | null;
 };
+const STOP_WORDS = new Set(["about","after","also","and","are","beginner","business","course","covering","from","guide","help","into","learn","looking","need","online","practical","product","service","that","their","them","this","those","through","want","with","your","will","would","people","best","good","great","complete","simple","easy"]);
+const DOMAIN_TERMS = new Set(["marketing","advertising","advertisement","customer","acquisition","sales","social","affiliate","dropshipping","ecommerce","commerce","software","design","development","education","tutoring","fitness","health","finance","accounting","legal","travel","food","beauty","fashion","realestate","property","logistics","shipping","security","automation","analytics","content","writing","video","photography"]);
+function meaningfulTokens(value: string) {
+  return new Set((value.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter(token => token.length >= 4 && !STOP_WORDS.has(token)));
+}
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-vantora-cron-token",
@@ -53,74 +58,43 @@ Deno.serve(async (req: Request) => {
       }
 
       const { data: openRequests, error: requestError } = await db.from("buyer_requests")
-        .select("id,buyer_id,title,category,market,budget_max,currency")
-        .eq("status", "open").eq("publicly_discoverable", true).eq("category", listing.category)
+        .select("id,buyer_id,title,details,category,market,budget_min,budget_max,currency")
+        .eq("status", "open").eq("publicly_discoverable", true).in("category", [listing.category, "General"])
         .neq("buyer_id", campaign.seller_id).order("created_at", { ascending: false }).limit(250);
       if (requestError) throw requestError;
 
       const target = (campaign.target_market || "").trim().toLowerCase();
+      const offerTokens = meaningfulTokens(`${listing.title ?? ""} ${listing.description ?? ""}`);
       const eligible = (openRequests ?? []).filter((r: BuyerRequest) => {
-        const market = (r.market || "").trim().toLowerCase();
-        const marketOK = !target || ["global", "all markets"].includes(target) || !market || market === "global" || market === target;
-        const currencyOK = !r.currency || !listing.currency || r.currency.trim() === listing.currency.trim();
-        const budgetOK = listing.price == null || r.budget_max == null || Number(r.budget_max) >= Number(listing.price);
-        return marketOK && currencyOK && budgetOK && r.buyer_id !== campaign.seller_id;
+        const requestMarket = (r.market || "").trim().toLowerCase();
+        const marketOK = !target || ["global", "all markets"].includes(target) || !requestMarket || requestMarket === "global" || requestMarket === target;
+        const currencyOK = !r.currency || !listing.currency || r.currency.trim().toUpperCase() === listing.currency.trim().toUpperCase();
+        const budgetOK = listing.price == null || ((r.budget_min == null || Number(listing.price) >= Number(r.budget_min)) && (r.budget_max == null || Number(listing.price) <= Number(r.budget_max)));
+        const exactCategory = (r.category || "").trim().toLowerCase() === (listing.category || "").trim().toLowerCase();
+        const requestTokens = meaningfulTokens(`${r.title ?? ""} ${r.details ?? ""}`);
+        const shared = [...requestTokens].filter(token => offerTokens.has(token));
+        const topicMatch = (r.category || "").trim().toLowerCase() === "general" && shared.length >= 2 && shared.some(token => DOMAIN_TERMS.has(token));
+        return marketOK && currencyOK && budgetOK && (exactCategory || topicMatch) && r.buyer_id !== campaign.seller_id;
       }).slice(0, 100);
 
-      let created: Array<{ id: string; buyer_request_id: string; buyer_id: string }> = [];
-      if (eligible.length) {
-        const { data, error: matchError } = await db.from("matches").upsert(
-          eligible.map((r: BuyerRequest) => ({
-            buyer_request_id: r.id, listing_id: campaign.listing_id, buyer_id: r.buyer_id,
-            seller_id: campaign.seller_id,
-            match_reason: `Campaign ${campaign.campaign_name}: your open request matches this offer's category, market and stated budget.`,
-            status: "suggested",
-          })),
-          { onConflict: "buyer_request_id,listing_id", ignoreDuplicates: true },
-        ).select("id,buyer_request_id,buyer_id");
-        if (matchError) throw matchError;
-        created = data ?? [];
-      }
-      if (created.length) {
-        const notificationRows = created.flatMap(match => [
-          {
-            user_id: match.buyer_id,
-            notification_type: "new_match",
-            title: "A business responded to your request",
-            body: `A VANTORA campaign introduced "${listing.title}" for your buyer request. Review the offer in your workspace.`,
-            href: "/dashboard",
-          },
-          {
-            user_id: campaign.seller_id,
-            notification_type: "new_match",
-            title: "A campaign found a relevant buyer",
-            body: `Your campaign introduced "${listing.title}" to a buyer with a matching open request. Review the connection in your workspace.`,
-            href: "/dashboard",
-          },
-        ]);
-        const { error: notificationsError } = await db.from("user_notifications").insert(notificationRows);
-        if (notificationsError) throw notificationsError;
-
-        const { error: recipientsError } = await db.from("campaign_delivery_recipients").upsert(
-          created.map(m => ({
-            campaign_id: campaign.id, seller_id: campaign.seller_id,
-            buyer_request_id: m.buyer_request_id, buyer_id: m.buyer_id,
-            match_id: m.id, channel: "vantora_buyer_requests", status: "introduced",
-          })),
-          { onConflict: "campaign_id,buyer_request_id", ignoreDuplicates: true },
-        );
-        if (recipientsError) throw recipientsError;
-        const { error: eventsError } = await db.from("campaign_events").insert(
-          created.map(m => ({ campaign_id: campaign.id, listing_id: campaign.listing_id, actor_id: m.buyer_id, event_type: "qualified_lead" })),
-        );
-        if (eventsError) throw eventsError;
-      }
+      const { data: introducedCount, error: batchError } = await db.rpc("record_campaign_delivery_batch", {
+        p_campaign_id: campaign.id,
+        p_listing_id: campaign.listing_id,
+        p_seller_id: campaign.seller_id,
+        p_matches: eligible.map((r: BuyerRequest) => ({
+          buyer_request_id: r.id,
+          buyer_id: r.buyer_id,
+          match_reason: `Campaign ${campaign.campaign_name}: ${(r.category || "").trim().toLowerCase() === "general" ? "strong topic" : "category"} match with compatible market, currency and buyer budget.`,
+        })),
+      });
+      if (batchError) throw batchError;
+      const createdCount = Number(introducedCount ?? 0);
       const { error: doneError } = await db.from("campaign_delivery_jobs").update({
-        status: "completed", eligible_requests_found: eligible.length, matches_created: created.length,
+        status: "completed", attempts: 0, eligible_requests_found: eligible.length, matches_created: createdCount,
         completed_at: new Date().toISOString(), updated_at: new Date().toISOString(), last_error: null,
       }).eq("id", job.id);
       if (doneError) throw doneError;
-      results.push({ campaign_id: campaign.id, budget: campaign.budget_amount, currency: campaign.currency, matching_requests: eligible.length, buyer_introductions: created.length, channel: "VANTORA open buyer requests" });
+      results.push({ campaign_id: campaign.id, budget: campaign.budget_amount, currency: campaign.currency, matching_requests: eligible.length, buyer_introductions: createdCount, channel: "VANTORA open buyer requests" });
     } catch (e) {
       const message = e instanceof Error ? e.message : "Delivery failed.";
       await db.from("campaign_delivery_jobs").update({ status: "failed", last_error: message.slice(0, 500), updated_at: new Date().toISOString() }).eq("id", job.id);
