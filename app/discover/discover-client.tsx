@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Offer = {
@@ -23,18 +23,42 @@ export default function DiscoverClient({ offers, sponsored, trackingBase }: { of
   const [market, setMarket] = useState("all");
   const [sort, setSort] = useState("newest");
 
+  const recordedImpressions = useRef(new Set<string>());
   useEffect(() => {
-    if (!sponsored.length) return;
+    if (!sponsoredFiltered.length || typeof IntersectionObserver === "undefined") return;
     let active = true;
-    const recordViews = async () => {
-      const sb = getSupabaseBrowserClient();
-      const { data } = await sb.auth.getUser();
-      if (!active || !data.user) return;
-      await Promise.all(sponsored.map(item => sb.rpc("record_campaign_event", { p_campaign_id:item.campaign_id, p_event_type:"impression" })));
+    const timers = new Map<string, ReturnType<typeof setTimeout>>();
+    const elements = Array.from(document.querySelectorAll<HTMLElement>("[data-vantora-campaign-id]"));
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const element = entry.target as HTMLElement;
+        const campaignId = element.dataset.vantoraCampaignId;
+        if (!campaignId || recordedImpressions.current.has(campaignId)) continue;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.5 && !timers.has(campaignId)) {
+          timers.set(campaignId, setTimeout(async () => {
+            timers.delete(campaignId);
+            if (!active || recordedImpressions.current.has(campaignId)) return;
+            recordedImpressions.current.add(campaignId);
+            const sb = getSupabaseBrowserClient();
+            const { data } = await sb.auth.getUser();
+            if (active && data.user) {
+              await sb.rpc("record_campaign_event", { p_campaign_id: campaignId, p_event_type: "impression" });
+            }
+          }, 1000));
+        } else if ((!entry.isIntersecting || entry.intersectionRatio < 0.5) && timers.has(campaignId)) {
+          clearTimeout(timers.get(campaignId));
+          timers.delete(campaignId);
+        }
+      }
+    }, { threshold: [0, 0.5, 1] });
+    elements.forEach(element => observer.observe(element));
+    return () => {
+      active = false;
+      observer.disconnect();
+      timers.forEach(timer => clearTimeout(timer));
+      timers.clear();
     };
-    void recordViews();
-    return () => { active = false; };
-  }, [sponsored]);
+  }, [sponsoredFiltered]);
 
   async function recordSponsoredClick(campaignId:string) {
     const sb = getSupabaseBrowserClient();
@@ -67,7 +91,7 @@ export default function DiscoverClient({ offers, sponsored, trackingBase }: { of
       <label>Market<select value={market} onChange={e=>setMarket(e.target.value)}><option value="all">All markets</option>{markets.map(x=><option key={x} value={x}>{x}</option>)}</select></label>
       <label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest first</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>
     </section>
-    {sponsoredFiltered.length>0&&<section className="sponsoredDiscovery"><div className="sponsoredDiscoveryHead"><div><span className="eyebrow">VANTORA CAMPAIGNS</span><h2>Featured for your discovery</h2><p>Paid placements from approved campaigns. Sponsored offers are labelled clearly.</p></div><span className="sponsoredLabel">SPONSORED</span></div><div className="listingGrid">{sponsoredFiltered.map(item=><article className="listingCard sponsoredListing" key={item.campaign_id}><span className="sponsoredTag">Sponsored · {item.category}</span>{item.image_url&&<img className="listingImage" src={item.image_url} alt={item.title} loading="lazy" referrerPolicy="no-referrer"/>}<h2>{item.title}</h2><p>{item.description}</p><small>{item.target_market||"Market not specified"}</small><a className="textLink" href={`/offer/${item.listing_id}`} onClick={()=>{void recordSponsoredClick(item.campaign_id);}}>View offer details ↗</a>{item.price!==null&&<strong>{item.currency||""} {item.price.toLocaleString()}</strong>}{item.checkout_url&&<a className="primaryButton" onClick={()=>{void recordSponsoredClick(item.campaign_id);}} href={trackingBase?trackingBase+"/functions/v1/track-checkout?listing_id="+encodeURIComponent(item.listing_id):item.checkout_url} target="_blank" rel="noreferrer">Visit seller checkout ↗</a>}</article>)}</div></section>}
+    {sponsoredFiltered.length>0&&<section className="sponsoredDiscovery"><div className="sponsoredDiscoveryHead"><div><span className="eyebrow">VANTORA CAMPAIGNS</span><h2>Featured for your discovery</h2><p>Paid placements from approved campaigns. Sponsored offers are labelled clearly.</p></div><span className="sponsoredLabel">SPONSORED</span></div><div className="listingGrid">{sponsoredFiltered.map(item=><article className="listingCard sponsoredListing" key={item.campaign_id} data-vantora-campaign-id={item.campaign_id}><span className="sponsoredTag">Sponsored · {item.category}</span>{item.image_url&&<img className="listingImage" src={item.image_url} alt={item.title} loading="lazy" referrerPolicy="no-referrer"/>}<h2>{item.title}</h2><p>{item.description}</p><small>{item.target_market||"Market not specified"}</small><a className="textLink" href={`/offer/${item.listing_id}`} onClick={()=>{void recordSponsoredClick(item.campaign_id);}}>View offer details ↗</a>{item.price!==null&&<strong>{item.currency||""} {item.price.toLocaleString()}</strong>}{item.checkout_url&&<a className="primaryButton" onClick={()=>{void recordSponsoredClick(item.campaign_id);}} href={trackingBase?trackingBase+"/functions/v1/track-checkout?listing_id="+encodeURIComponent(item.listing_id):item.checkout_url} target="_blank" rel="noreferrer">Visit seller checkout ↗</a>}</article>)}</div></section>}
     <div className="discoverCount">{filtered.length} {filtered.length===1?"offer":"offers"} found</div>
     <section className="listingGrid">{filtered.length?filtered.map(item=><article className="listingCard" key={item.id}><span className="eyebrow">{item.category}</span><h2>{item.title}</h2><p>{item.description}</p><small>{item.target_market||"Market not specified"}</small><a className="textLink" href={`/offer/${item.id}`}>View offer details ↗</a>{item.price!==null&&<strong>{item.currency||""} {item.price.toLocaleString()}</strong>}{item.checkout_url&&<a className="primaryButton" href={trackingBase?trackingBase+"/functions/v1/track-checkout?listing_id="+encodeURIComponent(item.id):item.checkout_url} target="_blank" rel="noreferrer">Visit seller checkout ↗</a>}</article>):<div className="emptyState wide">{offers.length?"No offers match those filters. Try a broader search or post a buyer request.":"No published offers are available yet. Be among the first to publish an offer, or post a request so businesses can respond."}<p><a className="textLink" href="/auth">Post what you need ↗</a></p></div>}</section>
     <footer><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><span>Where demand meets business.</span></footer>
