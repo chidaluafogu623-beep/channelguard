@@ -2,7 +2,7 @@
 import { useEffect,useMemo,useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-type Listing={id:string;title:string;status:string;currency:string|null};
+type Listing={id:string;title:string;status:string;currency:string|null;category:string;price:number|null};
 type Campaign={id:string;campaign_name:string;listing_id:string;objective:string;target_market:string|null;budget_amount:number;currency:string;duration_days:number;status:string;payment_status:string;approval_status:string;created_at:string;platform_fee_amount?:number;platform_fee_currency?:string;total_due_amount?:number|null};
 type Subscription={plan_code:string;status:string;current_period_end:string|null;cancel_at_period_end:boolean};
 type CampaignCounts={campaign_id:string;impressions:number;clicks:number;qualified_leads:number;buyer_confirmed_purchases:number};
