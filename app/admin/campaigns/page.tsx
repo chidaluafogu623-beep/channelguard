@@ -2,7 +2,7 @@
 import { useEffect,useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-type Campaign={id:string;campaign_name:string;budget_amount:number;currency:string;target_market:string|null;duration_days:number;created_at:string;listings:{title:string;category:string}|{title:string;category:string}[]|null};
+type Campaign={id:string;campaign_name:string;budget_amount:number;currency:string;target_market:string|null;duration_days:number;created_at:string};
 type ReviewEvent={id:string;decision:"approved"|"rejected";note:string;created_at:string;seller_campaigns:{campaign_name:string}|{campaign_name:string}[]|null};
 
 export default function AdminCampaignReviewPage(){
@@ -11,11 +11,11 @@ export default function AdminCampaignReviewPage(){
   const sb=getSupabaseBrowserClient();
   const {data:{user}}=await sb.auth.getUser();
   if(!user){setAllowed(false);setChecking(false);return;}
-  const {data:admin,error}=await sb.rpc("is_platform_admin");
+  const {data:admin,error}=await sb.rpc("is_campaign_reviewer");
   if(error||!admin){setAllowed(false);setChecking(false);return;}
   setAllowed(true);
   const [pending,history]=await Promise.all([
-   sb.from("seller_campaigns").select("id,campaign_name,budget_amount,currency,target_market,duration_days,created_at,listings(title,category)").eq("approval_status","pending").order("created_at",{ascending:true}),
+   sb.from("seller_campaigns").select("id,campaign_name,budget_amount,currency,target_market,duration_days,created_at").eq("approval_status","pending").order("created_at",{ascending:true}),
    sb.from("campaign_review_events").select("id,decision,note,created_at,seller_campaigns(campaign_name)").order("created_at",{ascending:false}).limit(30)
   ]);
   if(pending.error)setMessage(pending.error.message);else setItems((pending.data||[]) as Campaign[]);
@@ -40,8 +40,8 @@ export default function AdminCampaignReviewPage(){
  }
  return <main className="dashShell">
   <nav className="nav workspaceNav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="navLinks"><a href="/dashboard">Workspace</a></div></nav>
-  <section className="dashIntro"><span className="eyebrow">PLATFORM OPERATIONS</span><h1>Campaign review</h1><p>Review campaign offers before paid activation. Every decision is recorded with the administrator and review note.</p></section>
-  {checking?<p>Checking access…</p>:!allowed?<p className="emptyState">Access restricted. This page is available only to provisioned VANTORA platform administrators.</p>:<>
+  <section className="dashIntro"><span className="eyebrow">CAMPAIGN REVIEW TEAM</span><h1>Campaign review</h1><p>Review campaign offers before paid activation. Every decision is recorded with the administrator and review note.</p></section>
+  {checking?<p>Checking access…</p>:!allowed?<p className="emptyState">Access restricted. This page is available only to authorized VANTORA campaign reviewers.</p>:<>
    <section className="dashPanel"><h2>Pending campaigns ({items.length})</h2>
     {items.length?items.map(item=>{const listing=Array.isArray(item.listings)?item.listings[0]:item.listings;return <article className="activityItem" key={item.id}>
      <strong>{item.campaign_name}</strong><span>{listing?.title||"Offer"} · {listing?.category||"Category not available"}</span>
