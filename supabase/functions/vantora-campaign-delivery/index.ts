@@ -46,7 +46,7 @@ Deno.serve(async (req: Request) => {
     if (!claimed) continue;
     try {
       const { data: campaign, error: campaignError } = await db.from("seller_campaigns")
-        .select("id,seller_id,listing_id,campaign_name,target_market,budget_amount,currency,objective,listings!inner(id,title,category,price,currency,status)")
+        .select("id,seller_id,listing_id,campaign_name,target_market,budget_amount,currency,objective,listings!inner(id,title,description,category,price,currency,status)")
         .eq("id", job.campaign_id).eq("seller_id", job.seller_id).eq("status", "active")
         .eq("payment_status", "paid").eq("approval_status", "approved")
         .lte("starts_at", now).gt("ends_at", now).maybeSingle();
