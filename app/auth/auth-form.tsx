@@ -41,7 +41,7 @@ export default function AuthForm() {
     try {
       const supabase = getSupabaseBrowserClient();
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: "${window.location.origin}/auth/reset",
+        redirectTo: `${window.location.origin}/auth/reset`,
       });
       if (error) throw error;
       setMessage("If an account exists for that email, a password reset link has been sent.");
