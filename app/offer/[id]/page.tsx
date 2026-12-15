@@ -7,6 +7,7 @@ export const revalidate = 60;
 const siteUrl = "https://channelguard-nu.vercel.app";
 
 async function getOffer(id:string){
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return null;
  const sb=getSupabaseBrowserClient();
  const {data,error}=await sb.from("listings").select("id,title,description,category,price,currency,target_market,image_url,checkout_url,fulfilment_details,created_at").eq("id",id).eq("status","published").maybeSingle();
  if(error)throw new Error("Offer could not be loaded.");
