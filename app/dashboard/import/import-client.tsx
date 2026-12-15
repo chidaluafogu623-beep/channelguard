@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -71,13 +71,12 @@ export default function ImportClient() {
   const [busy, setBusy] = useState(false);
   const [fileName, setFileName] = useState("");
 
-  useState(() => {
+  useEffect(() => {
     getSupabaseBrowserClient().auth.getUser().then(({ data }) => {
       if (!data.user) router.replace("/auth");
       else setUserId(data.user.id);
     }).catch(() => router.replace("/auth"));
-    return null;
-  });
+  }, [router]);
 
   const rows = useMemo<ImportedRow[]>(() => {
     if (!csv.trim()) return [];
