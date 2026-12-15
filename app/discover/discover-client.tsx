@@ -22,8 +22,31 @@ export default function DiscoverClient({ offers, sponsored, trackingBase }: { of
   const [category, setCategory] = useState("all");
   const [market, setMarket] = useState("all");
   const [sort, setSort] = useState("newest");
-
   const recordedImpressions = useRef(new Set<string>());
+  const pendingImpressions = useRef(new Set<string>());
+
+  const categories = useMemo(() => Array.from(new Set(offers.map(x => x.category).filter(Boolean))).sort(), [offers]);
+  const markets = useMemo(() => Array.from(new Set(offers.map(x => x.target_market || "Market not specified"))).sort(), [offers]);
+  const sponsoredFiltered = useMemo(() => {
+    const term=search.trim().toLowerCase();
+    return sponsored.filter(item => {
+      const searchable=[item.title,item.description,item.category,item.target_market||""].join(" ").toLowerCase();
+      return (!term||searchable.includes(term)) && (category==="all"||item.category===category) && (market==="all"||(item.target_market||"Market not specified")===market);
+    });
+  },[sponsored,search,category,market]);
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const items = offers.filter(item => {
+      const searchable = [item.title, item.description, item.category, item.target_market || ""].join(" ").toLowerCase();
+      return (!term || searchable.includes(term))
+        && (category === "all" || item.category === category)
+        && (market === "all" || (item.target_market || "Market not specified") === market);
+    });
+    if (sort === "price-low") items.sort((a,b) => (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER));
+    if (sort === "price-high") items.sort((a,b) => (b.price ?? -1) - (a.price ?? -1));
+    return items;
+  }, [offers, search, category, market, sort]);
+
   useEffect(() => {
     if (!sponsoredFiltered.length || typeof IntersectionObserver === "undefined") return;
     let active = true;
@@ -33,16 +56,20 @@ export default function DiscoverClient({ offers, sponsored, trackingBase }: { of
       for (const entry of entries) {
         const element = entry.target as HTMLElement;
         const campaignId = element.dataset.vantoraCampaignId;
-        if (!campaignId || recordedImpressions.current.has(campaignId)) continue;
+        if (!campaignId || recordedImpressions.current.has(campaignId) || pendingImpressions.current.has(campaignId)) continue;
         if (entry.isIntersecting && entry.intersectionRatio >= 0.5 && !timers.has(campaignId)) {
           timers.set(campaignId, setTimeout(async () => {
             timers.delete(campaignId);
-            if (!active || recordedImpressions.current.has(campaignId)) return;
-            recordedImpressions.current.add(campaignId);
-            const sb = getSupabaseBrowserClient();
-            const { data } = await sb.auth.getUser();
-            if (active && data.user) {
-              await sb.rpc("record_campaign_event", { p_campaign_id: campaignId, p_event_type: "impression" });
+            if (!active || recordedImpressions.current.has(campaignId) || pendingImpressions.current.has(campaignId)) return;
+            pendingImpressions.current.add(campaignId);
+            try {
+              const sb = getSupabaseBrowserClient();
+              const { data } = await sb.auth.getUser();
+              if (!active || !data.user) return;
+              const { error } = await sb.rpc("record_campaign_event", { p_campaign_id: campaignId, p_event_type: "impression" });
+              if (!error) recordedImpressions.current.add(campaignId);
+            } finally {
+              pendingImpressions.current.delete(campaignId);
             }
           }, 1000));
         } else if ((!entry.isIntersecting || entry.intersectionRatio < 0.5) && timers.has(campaignId)) {
@@ -65,22 +92,6 @@ export default function DiscoverClient({ offers, sponsored, trackingBase }: { of
     const { data } = await sb.auth.getUser();
     if (data.user) await sb.rpc("record_campaign_event", { p_campaign_id:campaignId, p_event_type:"click" });
   }
-
-  const categories = useMemo(() => Array.from(new Set(offers.map(x => x.category).filter(Boolean))).sort(), [offers]);
-  const markets = useMemo(() => Array.from(new Set(offers.map(x => x.target_market || "Market not specified"))).sort(), [offers]);
-  const sponsoredFiltered = useMemo(() => { const term=search.trim().toLowerCase(); return sponsored.filter(item => { const searchable=[item.title,item.description,item.category,item.target_market||""].join(" ").toLowerCase(); return (!term||searchable.includes(term)) && (category==="all"||item.category===category) && (market==="all"||(item.target_market||"Market not specified")===market); }); },[sponsored,search,category,market]);
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    const items = offers.filter(item => {
-      const searchable = [item.title, item.description, item.category, item.target_market || ""].join(" ").toLowerCase();
-      return (!term || searchable.includes(term))
-        && (category === "all" || item.category === category)
-        && (market === "all" || (item.target_market || "Market not specified") === market);
-    });
-    if (sort === "price-low") items.sort((a,b) => (a.price ?? Number.MAX_SAFE_INTEGER) - (b.price ?? Number.MAX_SAFE_INTEGER));
-    if (sort === "price-high") items.sort((a,b) => (b.price ?? -1) - (a.price ?? -1));
-    return items;
-  }, [offers, search, category, market, sort]);
 
   return <main className="discoverShell">
     <nav className="nav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="navLinks"><a href="/dashboard">Workspace</a><a href="/demand">Buyer demand</a><a className="navCta" href="/auth">Join</a></div></nav>
