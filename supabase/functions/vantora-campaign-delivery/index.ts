@@ -54,7 +54,7 @@ Deno.serve(async (req: Request) => {
 
       const { data: openRequests, error: requestError } = await db.from("buyer_requests")
         .select("id,buyer_id,title,category,market,budget_max,currency")
-        .eq("status", "open").eq("category", listing.category)
+        .eq("status", "open").eq("publicly_discoverable", true).eq("category", listing.category)
         .neq("buyer_id", campaign.seller_id).order("created_at", { ascending: false }).limit(250);
       if (requestError) throw requestError;
 
