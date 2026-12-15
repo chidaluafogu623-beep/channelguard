@@ -118,10 +118,10 @@ export default function DashboardClient(){
    const chosen=listings.find(item=>item.id===campaignListing&&item.status==="published");
    if(!chosen)throw new Error("Choose one of your published offers first.");
    const amount=Number(budgetAmount),days=Number(campaignDays);
-   if(!Number.isFinite(amount)||amount<=0)throw new Error("Enter a valid acquisition budget greater than zero.");
+   if(!Number.isFinite(amount)||amount<3500)throw new Error("The minimum VANTORA campaign service budget is ₦3,500, billed in NGN.");
    if(!Number.isInteger(days)||days<1||days>90)throw new Error("Choose a campaign duration between 1 and 90 days.");
    const sb=getSupabaseBrowserClient();
-   const {error}=await sb.from("seller_campaigns").insert({seller_id:userId,listing_id:chosen.id,campaign_name:campaignName,objective:campaignObjective,target_market:campaignMarket,budget_amount:amount,currency:chosen.currency||"NGN",duration_days:days,status:"draft",payment_status:"unpaid"});
+   const {error}=await sb.from("seller_campaigns").insert({seller_id:userId,listing_id:chosen.id,campaign_name:campaignName,objective:campaignObjective,target_market:campaignMarket,budget_amount:amount,currency:"NGN",duration_days:days,status:"draft",payment_status:"unpaid"});
    if(error)throw error;
    setCampaignName("");setBudgetAmount("");setMessage("Campaign saved as a draft. It cannot run until VANTORA payment activation is enabled.");await load();
   }catch(e){setMessage(e instanceof Error?e.message:"Could not save this campaign.");}
