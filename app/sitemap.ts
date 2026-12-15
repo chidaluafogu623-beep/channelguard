@@ -1,8 +1,9 @@
 import type { MetadataRoute } from "next";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
+const base = "https://channelguard-next.vercel.app";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = "https://channelguard-next.vercel.app";
   const sb = getSupabaseBrowserClient();
   const { data: offers } = await sb.from("listings").select("id,updated_at").eq("status", "published").order("updated_at", { ascending: false }).limit(5000);
   const now = new Date();
