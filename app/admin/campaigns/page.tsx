@@ -2,7 +2,7 @@
 import { useEffect,useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-type Campaign={id:string;campaign_name:string;budget_amount:number;currency:string;target_market:string|null;duration_days:number;created_at:string;listings:{title:string;category:string}[]|null};
+type Campaign={id:string;campaign_name:string;budget_amount:number;currency:string;target_market:string|null;duration_days:number;created_at:string;listings:{title:string;category:string}|{title:string;category:string}[]|null};
 type ReviewEvent={id:string;decision:"approved"|"rejected";note:string;created_at:string;seller_campaigns:{campaign_name:string}|{campaign_name:string}[]|null};
 
 export default function AdminCampaignReviewPage(){
