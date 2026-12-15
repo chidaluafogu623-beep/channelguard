@@ -21,8 +21,8 @@ Deno.serve(async (req:Request) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const secret = Deno.env.get("PAYSTACK_SECRET_KEY");
-  const mode = Deno.env.get("PAYSTACK_MODE") || "test";
-  const siteUrl = Deno.env.get("VANTORA_SITE_URL") || "https://channelguard-nu.vercel.app";
+  const mode = Deno.env.get("PAYSTACK_MODE") || "disabled";
+  const siteUrl = Deno.env.get("VANTORA_SITE_URL") || "https://channelguard-next.vercel.app";
   if (!url || !anon || !service) return json(503,{error:"billing_backend_not_configured"});
   if (mode !== "test" || !secret || !secret.startsWith("sk_test_")) {
     return json(503,{error:"test_billing_not_configured",message:"Only Paystack test mode is permitted until the merchant account is adult-managed and live billing is formally enabled."});
@@ -78,7 +78,7 @@ Deno.serve(async (req:Request) => {
     planCode = billingPeriod === "annual"
       ? Deno.env.get("PAYSTACK_PLUS_ANNUAL_PLAN_CODE") || null
       : Deno.env.get("PAYSTACK_PLUS_MONTHLY_PLAN_CODE") || null;
-    if (!planCode) return json(503,{error:"paystack_plan_not_configured",message:"The Paystack test plan code has not been configured yet."});
+    if (!planCode) return json(503,{error:"paystack_plan_not_configured",message:"The approved Paystack live plan code has not been configured yet."});
     metadata = {...metadata,email:user.email.toLowerCase(),purpose:"plus_subscription",billing_period:billingPeriod,plan_code:planCode};
   } else {
     return json(400,{error:"unsupported_payment_purpose"});
@@ -125,5 +125,5 @@ Deno.serve(async (req:Request) => {
     status:"pending",authorization_url:result.data.authorization_url,updated_at:new Date().toISOString()
   }).eq("id",ledger.id);
 
-  return json(200,{authorization_url:result.data.authorization_url,reference,purpose,amount_minor:amountMinor,currency:"NGN",mode:"test"});
+  return json(200,{authorization_url:result.data.authorization_url,reference,purpose,amount_minor:amountMinor,currency:"NGN",mode:"live"});
 });
