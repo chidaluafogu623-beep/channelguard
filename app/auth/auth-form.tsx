@@ -15,7 +15,8 @@ export default function AuthForm() {
   const [busy,setBusy] = useState(false);
   const [requestedPlan,setRequestedPlan] = useState<"campaign_access"|"plus"|"enterprise">("campaign_access");
   const [billingPeriod,setBillingPeriod] = useState<"monthly"|"annual">("monthly");
-  useEffect(() => { const params = new URLSearchParams(window.location.search); const plan=params.get("plan"); const billing=params.get("billing"); const role=params.get("role"); if (plan === "plus" || plan === "enterprise" || plan === "campaign_access") setRequestedPlan(plan); if (billing === "annual" || billing === "monthly") setBillingPeriod(billing); if (role === "buyer" || role === "seller") setAccountType(role); }, []);
+  const [nextPath,setNextPath] = useState("/dashboard");
+  useEffect(() => { const params = new URLSearchParams(window.location.search); const plan=params.get("plan"); const billing=params.get("billing"); const role=params.get("role"); const next=params.get("next"); if (next && next.startsWith("/") && !next.startsWith("//")) setNextPath(next); if (plan === "plus" || plan === "enterprise" || plan === "campaign_access") setRequestedPlan(plan); if (billing === "annual" || billing === "monthly") setBillingPeriod(billing); if (role === "buyer" || role === "seller") setAccountType(role); }, []);
 
   async function continueWithGoogle() {
     setBusy(true); setMessage("");
@@ -24,7 +25,7 @@ export default function AuthForm() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?plan=${requestedPlan}&billing=${billingPeriod}&role=${accountType}`,
+          redirectTo: `${window.location.origin}/auth/callback?plan=${requestedPlan}&billing=${billingPeriod}&role=${accountType}&next=${encodeURIComponent(nextPath)}`,
           queryParams: { access_type: "online", prompt: "select_account" },
         },
       });
@@ -55,12 +56,12 @@ export default function AuthForm() {
     try {
       const supabase = getSupabaseBrowserClient();
       if (mode === "signup") {
-        const {data,error} = await supabase.auth.signUp({email,password,options:{data:{display_name:name,account_type:accountType,requested_plan:requestedPlan,requested_billing_period:billingPeriod},emailRedirectTo:`${window.location.origin}/auth/callback?plan=${requestedPlan}&billing=${billingPeriod}&role=${accountType}`}});
+        const {data,error} = await supabase.auth.signUp({email,password,options:{data:{display_name:name,account_type:accountType,requested_plan:requestedPlan,requested_billing_period:billingPeriod},emailRedirectTo:`${window.location.origin}/auth/callback?plan=${requestedPlan}&billing=${billingPeriod}&role=${accountType}&next=${encodeURIComponent(nextPath)}`}});
         if (error) throw error;
         if (data.user && data.session) {
           const {error:profileError}=await supabase.from("profiles").upsert({id:data.user.id,display_name:name,account_type:accountType,requested_plan:requestedPlan,requested_billing_period:billingPeriod});
           if(profileError) throw profileError;
-          router.push("/dashboard"); router.refresh();
+          router.push(nextPath); router.refresh();
         } else setMessage("Check your email for the VANTORA confirmation link. Your " + (requestedPlan === "plus" ? "VANTORA Plus" : requestedPlan === "enterprise" ? "Enterprise" : "Campaign access") + " selection will be saved when you confirm. Paid features are not activated until billing opens.");
       } else {
         const {data,error} = await supabase.auth.signInWithPassword({email,password});
