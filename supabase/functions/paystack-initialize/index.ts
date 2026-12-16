@@ -62,24 +62,25 @@ Deno.serve(async (req:Request) => {
       return json(409,{error:"unsupported_campaign_objective",message:"The current campaign release supports qualified buyer enquiries only."});
     }
     paymentCurrency = String(campaign.currency || "NGN").trim().toUpperCase();
-    if (!["NGN","USD"].includes(paymentCurrency) || !Number.isFinite(Number(campaign.budget_amount)) || Number(campaign.budget_amount) <= 0) {
-      return json(400,{error:"unsupported_campaign_currency_or_budget",message:"Choose NGN or USD and enter a positive campaign budget."});
+    const supportedCurrencies = new Set(["NGN","USD","GBP","EUR","CAD","AUD","NZD","GHS","KES","ZAR","UGX","TZS","XOF","XAF","INR","JPY","CNY","SGD","AED","SAR","CHF","SEK","NOK","DKK","BRL","MXN","PHP","IDR","EGP","PKR","BDT"]);
+    if (!supportedCurrencies.has(paymentCurrency) || !Number.isFinite(Number(campaign.budget_amount)) || Number(campaign.budget_amount) <= 0) {
+      return json(400,{error:"unsupported_campaign_currency_or_budget",message:"Choose a supported campaign currency and enter a positive campaign budget."});
     }
     // Preserve the seller's selected payment currency and snapshot its USD budget equivalent
     // for consistent campaign minimum validation and reporting.
     let fxRateToUsd = 1;
     let fxQuotedAt = new Date().toISOString();
-    if (paymentCurrency === "NGN") {
+    if (paymentCurrency !== "USD") {
       const fxResponse = await fetch("https://open.er-api.com/v6/latest/USD");
       const fxData = await fxResponse.json().catch(() => null);
-      const ngnPerUsd = Number(fxData?.rates?.NGN);
+      const unitsPerUsd = Number(fxData?.rates?.[paymentCurrency]);
       const rateUpdatedAt = Number(fxData?.time_last_update_unix);
       const rateAgeSeconds = Date.now()/1000 - rateUpdatedAt;
-      if (!fxResponse.ok || fxData?.result !== "success" || !Number.isFinite(ngnPerUsd) || ngnPerUsd <= 0 ||
+      if (!fxResponse.ok || fxData?.result !== "success" || !Number.isFinite(unitsPerUsd) || unitsPerUsd <= 0 ||
           !Number.isFinite(rateUpdatedAt) || rateAgeSeconds < -3600 || rateAgeSeconds > 48*60*60) {
         return json(503,{error:"fx_quote_unavailable",message:"A current NGN/USD quote is temporarily unavailable. No payment was started."});
       }
-      fxRateToUsd = 1 / ngnPerUsd;
+      fxRateToUsd = 1 / unitsPerUsd;
       fxQuotedAt = new Date(rateUpdatedAt * 1000).toISOString();
     }
     const budgetUsd = Math.round(Number(campaign.budget_amount) * fxRateToUsd * 100) / 100;
@@ -93,12 +94,14 @@ Deno.serve(async (req:Request) => {
     }).eq("id",campaign.id).eq("seller_id",user.id).eq("status","draft").eq("payment_status","unpaid");
     if (fxSaveError) return json(500,{error:"could_not_save_campaign_fx_snapshot"});
 
-    amountMinor = Math.round(Number(campaign.budget_amount) * 100);
+    const originalCurrency = paymentCurrency;
+    if (originalCurrency !== "NGN") paymentCurrency = "USD";
+    amountMinor = Math.round((originalCurrency === "NGN" ? Number(campaign.budget_amount) : budgetUsd) * 100);
     const providerMinimum = paymentCurrency === "USD" ? 200 : 5000;
     if (amountMinor < providerMinimum) {
-      return json(400,{error:"provider_minimum_not_met",message:paymentCurrency === "USD" ? "Paystack's current USD transaction minimum is $2.00." : "Paystack's current NGN transaction minimum is ₦50.00."});
+      return json(400,{error:"provider_minimum_not_met",message:paymentCurrency === "USD" ? "The minimum USD checkout amount is $2.00." : "The minimum NGN checkout amount is ₦50.00."});
     }
-    metadata = {...metadata,campaign_id:campaign.id,purpose:"campaign_budget",currency:paymentCurrency,budget_amount_usd:budgetUsd,fx_rate_to_usd:fxRateToUsd,fx_quoted_at:fxQuotedAt};
+    metadata = {...metadata,campaign_id:campaign.id,purpose:"campaign_budget",currency:originalCurrency,original_budget_amount:Number(campaign.budget_amount),charged_currency:paymentCurrency,budget_amount_usd:budgetUsd,fx_rate_to_usd:fxRateToUsd,fx_quoted_at:fxQuotedAt};
   } else if (purpose === "plus_subscription") {
     billingPeriod = body.billing_period === "annual" ? "annual" : body.billing_period === "monthly" ? "monthly" : null;
     if (!billingPeriod) return json(400,{error:"valid_billing_period_required"});
