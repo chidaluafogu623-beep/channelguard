@@ -34,7 +34,9 @@ Deno.serve(async(req:Request)=>{
   const type=String(event.event||"unknown");
   const data=event.data||{};
   const reference=typeof data.reference==="string"?data.reference:null;
-  const eventKey=`${type}:${data.id??data.subscription_code??data.reference??crypto.randomUUID()}`;
+  const refundTransactionReference=typeof data.transaction_reference==="string"?data.transaction_reference:
+    typeof data.transaction?.reference==="string"?data.transaction.reference:null;
+  const eventKey=`${type}:${data.refund_reference??data.id??data.subscription_code??data.transaction_reference??data.reference??crypto.randomUUID()}`;
 
   const {error:logError}=await admin.from("paystack_webhook_events").insert({
     provider_event_id:eventKey,event_type:type,transaction_reference:reference,payload:event
@@ -187,13 +189,36 @@ Deno.serve(async(req:Request)=>{
         await admin.from("seller_subscriptions").update({status:"cancelled",cancel_at_period_end:false,updated_at:new Date().toISOString()}).eq("provider_subscription_id",code);
       }
     }
-    if(type==="refund.processed" && reference){
-      const {data:tx}=await admin.from("billing_transactions").select("id,purpose,campaign_id,user_id").eq("reference",reference).maybeSingle();
+    if(type.startsWith("refund.") && refundTransactionReference){
+      const {data:tx,error:txError}=await admin.from("billing_transactions")
+        .select("id,purpose,campaign_id,user_id,amount_minor,currency,refunded_amount_minor")
+        .eq("reference",refundTransactionReference).maybeSingle();
+      if(txError)throw new Error("refund_transaction_lookup_failed");
       if(tx){
-        await admin.from("billing_transactions").update({status:"refunded",updated_at:new Date().toISOString()}).eq("id",tx.id);
-        if(tx.purpose==="campaign_budget" && tx.campaign_id){
-          await admin.from("campaign_payments").update({status:"refunded"}).eq("transaction_reference",reference);
-          await admin.from("seller_campaigns").update({status:"paused",payment_status:"refunded",updated_at:new Date().toISOString()}).eq("id",tx.campaign_id);
+        const refundStatus=String(data.status||type.slice("refund.".length)).toLowerCase();
+        if(["pending","processing","needs-attention","failed"].includes(refundStatus)){
+          await admin.from("billing_transactions").update({refund_status:refundStatus,updated_at:new Date().toISOString()}).eq("id",tx.id);
+        }else if(refundStatus==="processed"){
+          const refundAmount=Number(data.amount);
+          const expectedCurrency=String(tx.currency||"").trim().toUpperCase();
+          const refundCurrency=String(data.currency||"").trim().toUpperCase();
+          if(!Number.isFinite(refundAmount)||refundAmount<=0||refundCurrency!==expectedCurrency)throw new Error("refund_amount_or_currency_invalid");
+          const previousRefunded=Number(tx.refunded_amount_minor||0);
+          const totalRefunded=previousRefunded+refundAmount;
+          if(totalRefunded>Number(tx.amount_minor))throw new Error("refund_total_exceeds_original_payment");
+          const fullyRefunded=totalRefunded>=Number(tx.amount_minor);
+          const nextStatus=fullyRefunded?"refunded":"partially_refunded";
+          await admin.from("billing_transactions").update({
+            refunded_amount_minor:totalRefunded,refund_status:"processed",status:nextStatus,updated_at:new Date().toISOString()
+          }).eq("id",tx.id);
+          if(tx.purpose==="campaign_budget"&&tx.campaign_id){
+            await admin.from("campaign_payments").update({status:fullyRefunded?"refunded":"partially_refunded"})
+              .eq("transaction_reference",refundTransactionReference);
+            // Any completed refund pauses delivery until the reduced campaign balance is reviewed.
+            await admin.from("seller_campaigns").update({
+              status:"paused",payment_status:fullyRefunded?"refunded":"partially_refunded",updated_at:new Date().toISOString()
+            }).eq("id",tx.campaign_id);
+          }
         }
       }
     }
