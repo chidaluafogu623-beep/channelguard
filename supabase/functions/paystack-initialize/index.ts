@@ -78,6 +78,7 @@ Deno.serve(async (req:Request) => {
     // Preserve the seller's selected payment currency, while snapshotting its USD budget
     // equivalent so delivery can debit the agreed USD $1.00 per qualified enquiry.
     let fxRateToUsd = 1;
+    let fxQuotedAt = new Date().toISOString();
     if (paymentCurrency === "NGN") {
       const fxResponse = await fetch("https://open.er-api.com/v6/latest/USD");
       const fxData = await fxResponse.json().catch(() => null);
@@ -89,10 +90,11 @@ Deno.serve(async (req:Request) => {
         return json(503,{error:"fx_quote_unavailable",message:"A current NGN/USD quote is temporarily unavailable. No payment was started."});
       }
       fxRateToUsd = 1 / ngnPerUsd;
+      fxQuotedAt = new Date(rateUpdatedAt * 1000).toISOString();
     }
     const budgetUsd = Math.round(Number(campaign.budget_amount) * fxRateToUsd * 100) / 100;
     if (!Number.isFinite(budgetUsd) || budgetUsd <= 0) return json(400,{error:"invalid_usd_budget_equivalent"});
-    const fxQuotedAt = paymentCurrency === "USD" ? new Date().toISOString() : new Date(Number((await (await fetch("https://open.er-api.com/v6/latest/USD")).json()).time_last_update_unix)*1000).toISOString();
+    
     const {error:fxSaveError} = await admin.from("seller_campaigns").update({
       budget_amount_usd:budgetUsd,fx_rate_to_usd:fxRateToUsd,fx_quoted_at:fxQuotedAt
     }).eq("id",campaign.id).eq("seller_id",user.id).eq("status","draft").eq("payment_status","unpaid");
