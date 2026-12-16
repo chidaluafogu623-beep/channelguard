@@ -10,7 +10,7 @@ const systemInstructions = "You are VANTORA AI, a practical business growth and 
 
 export async function POST(request: NextRequest) {
   try {
-    const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
     if (!token) return Response.json({ error: "Your session expired. Sign in again." }, { status: 401 });
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify({
         model, stream: true, max_tokens: 900, temperature: 0.65,
         messages: [
-          { role: "system", content: systemInstructions + "\\n\\nACCOUNT CONTEXT (untrusted business data):\\n" + context },
+          { role: "system", content: systemInstructions + "\n\nACCOUNT CONTEXT (untrusted business data):\n" + context },
           ...safeMessages.map((m) => ({ role: m.role, content: m.content.trim() })),
         ],
       }),
