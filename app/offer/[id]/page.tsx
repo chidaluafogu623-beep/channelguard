@@ -5,7 +5,7 @@ import ShareOfferButton from "./share-button";
 import CampaignDestinationCTA from "./campaign-destination-cta";
 
 export const revalidate = 60;
-const siteUrl = "https://channelguard-nu.vercel.app";
+const siteUrl = "https://channelguard-next.vercel.app";
 
 async function getOffer(id:string){
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))return null;
