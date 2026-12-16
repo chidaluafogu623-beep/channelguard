@@ -50,7 +50,7 @@ Deno.serve(async(req:Request)=>{
       if(tx && !error){
         const expected=Number(tx.amount_minor);
         const paid=Number(data.amount);
-        if(data.status!=="success"||paid!==expected||data.currency!=="NGN"||tx.currency!=="NGN"){
+        if(data.status!=="success"||paid!==expected||data.currency!==tx.currency){
           await admin.from("billing_transactions").update({status:"failed",updated_at:new Date().toISOString()}).eq("id",tx.id);
           throw new Error("payment_amount_currency_or_status_mismatch");
         }
@@ -62,7 +62,7 @@ Deno.serve(async(req:Request)=>{
 
         if(tx.purpose==="campaign_budget" && tx.campaign_id){
           const {data:campaign}=await admin.from("seller_campaigns").select("id,seller_id,status,payment_status,approval_status,budget_amount,currency,duration_days").eq("id",tx.campaign_id).maybeSingle();
-          if(campaign && campaign.seller_id===tx.user_id && campaign.approval_status==="approved" && campaign.status==="draft" && campaign.payment_status==="unpaid" && Number(campaign.budget_amount)*100===expected){
+          if(campaign && campaign.seller_id===tx.user_id && campaign.currency===tx.currency && campaign.budget_amount_usd && campaign.approval_status==="approved" && campaign.status==="draft" && campaign.payment_status==="unpaid" && Math.round(Number(campaign.budget_amount)*100)===expected){
             const now=new Date();
             const end=new Date(now.getTime()+Number(campaign.duration_days)*86400000);
             await admin.from("campaign_payments").update({
