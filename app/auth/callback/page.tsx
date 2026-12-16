@@ -23,6 +23,8 @@ export default function AuthCallbackPage() {
       const validPlan = requestedPlan === "plus" || requestedPlan === "enterprise" || requestedPlan === "campaign_access" ? requestedPlan : null;
       const requestedBilling = params.get("billing");
       const requestedRole = params.get("role");
+      const requestedNext = params.get("next");
+      const nextPath = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/dashboard";
       const validRole = requestedRole === "buyer" || requestedRole === "seller" ? requestedRole : (metadata.account_type === "buyer" || metadata.account_type === "seller" ? metadata.account_type : "both");
       const validBilling = requestedPlan === "plus" && (requestedBilling === "annual" || requestedBilling === "monthly") ? requestedBilling : (metadata.requested_billing_period === "annual" ? "annual" : metadata.requested_billing_period === "monthly" ? "monthly" : null);
       const displayName =
@@ -62,7 +64,7 @@ export default function AuthCallbackPage() {
 
       if (active) {
         setMessage("Signed in. Opening your VANTORA account…");
-        router.replace("/dashboard");
+        router.replace(nextPath);
         router.refresh();
       }
     }
