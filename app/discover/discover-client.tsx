@@ -40,7 +40,7 @@ export default function DiscoverClient({ offers, sponsored, trackingBase }: { of
   }, []);
 
   const countryNames: Record<string,string> = { DE:"Germany", NG:"Nigeria", US:"United States", GB:"United Kingdom", CA:"Canada", AU:"Australia", NZ:"New Zealand", GH:"Ghana", KE:"Kenya", ZA:"South Africa", UG:"Uganda", TZ:"Tanzania", IN:"India", JP:"Japan", CN:"China", SG:"Singapore", AE:"United Arab Emirates", SA:"Saudi Arabia", CH:"Switzerland", SE:"Sweden", NO:"Norway", DK:"Denmark", BR:"Brazil", MX:"Mexico", PH:"Philippines", ID:"Indonesia", EG:"Egypt", PK:"Pakistan", BD:"Bangladesh" };
-  const viewerCountryName = countryNames[viewerCountry] || "";
+  const viewerCountryName = countryNames[viewerCountry] || (viewerCountry ? new Intl.DisplayNames(["en"], { type: "region" }).of(viewerCountry) || "" : "");
 
   const categories = useMemo(() => Array.from(new Set(offers.map(x => x.category).filter(Boolean))).sort(), [offers]);
   const markets = useMemo(() => Array.from(new Set([...offers.map(x => x.target_market || "Market not specified"),...sponsored.map(x=>x.target_market||"Market not specified")])).sort(), [offers,sponsored]);
