@@ -20,7 +20,7 @@ export default function CampaignWorkspace({userId,listings,campaigns,subscriptio
   const formatMoney=(amount:number,code:string)=>{const safeCode=/^[A-Z]{3}$/.test((code||"").trim().toUpperCase())?(code||"").trim().toUpperCase():"USD";return new Intl.NumberFormat("en",{style:"currency",currency:safeCode,maximumFractionDigits:2}).format(Number(amount)||0)};
  const formattedBudget=useMemo(()=>{const n=Number(budget);return Number.isFinite(n)&&n>0?formatMoney(n,currency):"—"},[budget,currency]);
  const monthlyCount=campaigns.filter(c=>new Date(c.created_at)>=new Date(new Date().getFullYear(),new Date().getMonth(),1)).length;
- const campaignLimit=activeSub?.plan_code==="plus"?20:2;
+ const campaignLimit=activeSub?.plan_code==="plus"?30:5;
  function campaignStateLabel(c?:Campaign){
   if(!c)return "Not submitted";
   if(c.status==="active")return "Active";
