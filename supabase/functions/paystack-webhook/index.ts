@@ -61,7 +61,7 @@ Deno.serve(async(req:Request)=>{
         }).eq("id",tx.id);
 
         if(tx.purpose==="campaign_budget" && tx.campaign_id){
-          const {data:campaign}=await admin.from("seller_campaigns").select("id,seller_id,status,payment_status,approval_status,budget_amount,currency,duration_days").eq("id",tx.campaign_id).maybeSingle();
+          const {data:campaign}=await admin.from("seller_campaigns").select("id,seller_id,status,payment_status,approval_status,budget_amount,budget_amount_usd,currency,duration_days").eq("id",tx.campaign_id).maybeSingle();
           if(campaign && campaign.seller_id===tx.user_id && campaign.currency===tx.currency && campaign.budget_amount_usd && campaign.approval_status==="approved" && campaign.status==="draft" && campaign.payment_status==="unpaid" && Math.round(Number(campaign.budget_amount)*100)===expected){
             const now=new Date();
             const end=new Date(now.getTime()+Number(campaign.duration_days)*86400000);
