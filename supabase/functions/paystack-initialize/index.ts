@@ -55,8 +55,8 @@ Deno.serve(async (req:Request) => {
     if (campaign.status !== "draft" || campaign.payment_status !== "unpaid" || campaign.approval_status !== "approved") {
       return json(409,{error:"campaign_not_ready_for_payment",message:"A campaign must be approved and remain an unpaid draft before checkout."});
     }
-    if (campaign.currency !== "NGN" || Number(campaign.budget_amount) < 3500) {
-      return json(400,{error:"unsupported_campaign_currency_or_budget",message:"The initial Paystack integration accepts NGN campaign budgets only, with a ₦3,500 minimum."});
+    if (campaign.currency !== "NGN" || !Number.isFinite(Number(campaign.budget_amount)) || Number(campaign.budget_amount) <= 0) {
+      return json(400,{error:"unsupported_campaign_currency_or_budget",message:"The current Paystack checkout supports NGN campaign budgets only. There is no fixed campaign minimum; international currency checkout is not enabled yet."});
     }
     amountMinor = Math.round(Number(campaign.budget_amount) * 100);
     metadata = {...metadata,campaign_id:campaign.id,purpose:"campaign_budget"};
