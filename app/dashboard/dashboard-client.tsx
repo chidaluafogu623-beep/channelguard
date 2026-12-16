@@ -25,6 +25,10 @@ export default function DashboardClient(){
  const [userId,setUserId]=useState("");
  const [email,setEmail]=useState("");
  const [countryCode,setCountryCode]=useState("");
+ const [referralCode,setReferralCode]=useState("");
+ const [referralCount,setReferralCount]=useState(0);
+ const [referredBuyerCount,setReferredBuyerCount]=useState(0);
+ const [referralMessage,setReferralMessage]=useState("");
  const [countrySaving,setCountrySaving]=useState(false);
  const [countryMessage,setCountryMessage]=useState("");
  const [requestedPlan,setRequestedPlan]=useState("campaign_access");
@@ -67,9 +71,12 @@ export default function DashboardClient(){
   const {data:{user}}=await sb.auth.getUser();
   if(!user){router.replace("/auth");return;}
   setUserId(user.id);setEmail(user.email||"");
-  const {data:profile,error:profileError}=await sb.from("profiles").select("requested_plan,country_code").eq("id",user.id).maybeSingle();
+  const {data:profile,error:profileError}=await sb.from("profiles").select("requested_plan,country_code,referral_code").eq("id",user.id).maybeSingle();
   if(profileError)throw profileError;
-  setRequestedPlan(profile?.requested_plan||"campaign_access");setCountryCode(String(profile?.country_code||"").trim().toUpperCase());
+  setRequestedPlan(profile?.requested_plan||"campaign_access");setCountryCode(String(profile?.country_code||"").trim().toUpperCase());setReferralCode(String(profile?.referral_code||"").trim().toUpperCase());
+  const {data:referrals,error:referralError}=await sb.from("referral_attributions").select("referred_user_id,first_request_at").eq("referrer_id",user.id);
+  if(referralError)throw referralError;
+  setReferralCount((referrals||[]).length);setReferredBuyerCount((referrals||[]).filter(item=>!!item.first_request_at).length);
   const [l,r,m,buyerMatchRows,sellerSales,buyerSales,camps,subs,notificationsResult]=await Promise.all([
    sb.from("listings").select("id,title,category,status,price,currency,target_market,image_url,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("buyer_requests").select("id,title,category,status,market,created_at").eq("buyer_id",user.id).order("created_at",{ascending:false}),
@@ -87,6 +94,13 @@ export default function DashboardClient(){
   const sales=[...(sellerSales.data||[]),...(buyerSales.data||[])];setSaleReports(Array.from(new Map(sales.map(s=>[s.id,s])).values()) as SaleReport[]);
  }
  useEffect(()=>{load().catch(e=>setMessage(e.message));},[]);
+
+ async function copyBuyerInvite(){
+  if(!referralCode)return;
+  const url="https://channelguard-next.vercel.app/request?ref="+encodeURIComponent(referralCode);
+  try{await navigator.clipboard.writeText(url);setReferralMessage("Buyer invitation link copied. Share it with people who are actively looking to buy.");}
+  catch{setReferralMessage("Copy is unavailable in this browser. You can copy the invitation link from the field above.");}
+ }
 
  async function saveCountry(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault();if(!userId)return;setCountrySaving(true);setCountryMessage("");
@@ -191,6 +205,16 @@ export default function DashboardClient(){
      <label>Country for campaign targeting<input value={countryCode} onChange={e=>setCountryCode(e.target.value)} maxLength={80} placeholder="Enter your country, e.g. Nigeria or NG"/><small>Any country is supported. Enter its official English name or 2-letter ISO country code. Used for country-targeted VANTORA Discovery placements.</small></label>
      <button className="miniAction" disabled={countrySaving}>{countrySaving?"Saving…":"Save country"}</button>{countryMessage&&<p className="formMessage" role="status">{countryMessage}</p>}
     </form>
+    <article className="activityItem">
+      <span className="eyebrow">GROW THE BUYER NETWORK</span>
+      <h3>Invite people who are looking to buy</h3>
+      <p>Share your personal VANTORA link with friends, customers and business communities. We count a referral when someone joins through your link, and separately when they submit their first genuine buyer request.</p>
+      <label>Your buyer invitation link<input readOnly value={referralCode ? "https://channelguard-next.vercel.app/request?ref="+referralCode : "Preparing your referral link…"} /></label>
+      <div className="inlineActions"><button className="miniAction" type="button" onClick={()=>void copyBuyerInvite()} disabled={!referralCode}>Copy invitation link</button></div>
+      <div className="inlineActions"><strong>{referralCount} referred sign-ups</strong><strong>{referredBuyerCount} with a buyer request</strong></div>
+      {referralMessage&&<p className="formMessage" role="status">{referralMessage}</p>}
+      <small>Share honestly; do not send unsolicited bulk messages. No cash referral rewards are currently offered.</small>
+     </article>
     <h3>Notifications {notifications.some(n=>!n.read_at)&&<span className="notificationCount">{notifications.filter(n=>!n.read_at).length} new</span>}</h3>
     {notifications.length?notifications.map(n=><article className={`activityItem notificationItem ${n.read_at?"notificationRead":""}`} key={n.id}><div className="notificationHeading"><strong>{n.title}</strong><small>{new Date(n.created_at).toLocaleString()}</small></div><p>{n.body}</p><div className="inlineActions"><a className="textLink" href={n.href}>Open workspace ↗</a>{!n.read_at&&<button className="miniAction" onClick={()=>markNotificationRead(n.id)}>Mark as read</button>}</div></article>):<p className="emptyState">New buyer and seller connection updates will appear here.</p>}
     <h3 className="activityHeading">Business offers ({listings.length})</h3>
