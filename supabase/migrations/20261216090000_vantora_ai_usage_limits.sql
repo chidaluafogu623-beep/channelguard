@@ -5,7 +5,6 @@ create table if not exists private.vantora_ai_daily_usage (
   user_id uuid,
   message_count integer not null default 0,
   last_request_at timestamptz,
-  primary key (usage_date, user_id)
 );
 
 create unique index if not exists vantora_ai_daily_usage_platform_day
@@ -61,7 +60,7 @@ begin
 
   insert into private.vantora_ai_daily_usage (usage_date, user_id, message_count, last_request_at)
     values (v_today, v_user_id, 1, now())
-    on conflict (usage_date, user_id)
+    on conflict (usage_date, user_id) where user_id is not null
     do update set message_count = private.vantora_ai_daily_usage.message_count + 1, last_request_at = now();
 
   insert into private.vantora_ai_daily_usage (usage_date, user_id, message_count)
