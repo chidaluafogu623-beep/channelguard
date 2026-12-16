@@ -35,6 +35,12 @@ Deno.serve(async (req: Request) => {
   // Campaign budgets are prepaid in full. Buyer introductions do not incur
   // a separate per-enquiry debit; delivery eligibility is governed by payment,
   // approval, schedule and matching rules.
+  // Re-queue jobs paused by the retired per-enquiry pricing gate.
+  const { error: legacyResumeError } = await db.from("campaign_delivery_jobs")
+    .update({ status: "queued", last_error: null, queued_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq("status", "paused")
+    .eq("last_error", "Campaign delivery is paused: qualified-lead pricing has not been configured.");
+  if (legacyResumeError) return reply({ error: "Legacy campaign jobs could not be resumed." }, 500);
   const now = new Date().toISOString();
   const { data: jobs, error } = await db.from("campaign_delivery_jobs")
     .select("id,campaign_id,seller_id,attempts").eq("status", "queued")
