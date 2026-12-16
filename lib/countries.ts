@@ -15,3 +15,10 @@ export function countryNameFromCode(code: string): string {
   const normalized = code.trim().toUpperCase();
   return ISO_COUNTRY_CODES.includes(normalized) ? names.of(normalized) || normalized : normalized;
 }
+
+export function normalizeMarketIfCountry(value: string): string {
+  const raw = value.trim();
+  if (!raw) return raw;
+  try { return normalizeCountryTarget(raw); }
+  catch { return raw; }
+}
