@@ -94,6 +94,9 @@ Deno.serve(async (req:Request) => {
     }
     const budgetUsd = Math.round(Number(campaign.budget_amount) * fxRateToUsd * 100) / 100;
     if (!Number.isFinite(budgetUsd) || budgetUsd <= 0) return json(400,{error:"invalid_usd_budget_equivalent"});
+    if (budgetUsd < Number(pricing.qualified_lead_cost)) {
+      return json(400,{error:"campaign_budget_below_one_qualified_enquiry",message:"Your campaign budget must be at least the current currency equivalent of one qualified enquiry ($1.00)."});
+    }
     
     const {error:fxSaveError} = await admin.from("seller_campaigns").update({
       budget_amount_usd:budgetUsd,fx_rate_to_usd:fxRateToUsd,fx_quoted_at:fxQuotedAt
