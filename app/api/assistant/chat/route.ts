@@ -50,6 +50,9 @@ export async function POST(request: NextRequest) {
       dataLimits: "Only recent records are supplied. Sale reports can be seller-reported or buyer-confirmed; do not treat all as verified revenue."
     });
 
+    const geminiKey = process.env.GEMINI_API_KEY;
+    if (!geminiKey) return Response.json({ error: "VANTORA AI is not configured yet. The administrator must add the free Gemini API key." }, { status: 503 });
+
     // Atomic database gate: counts are reserved before any request is sent to Google.
     const { data: quota, error: quotaError } = await supabase.rpc("consume_vantora_ai_message");
     if (quotaError || !quota) {
