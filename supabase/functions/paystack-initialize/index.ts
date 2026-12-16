@@ -41,6 +41,7 @@ Deno.serve(async (req:Request) => {
   const admin = createClient(url, service, {auth:{persistSession:false,autoRefreshToken:false}});
 
   let amountMinor = 0;
+  let paymentCurrency = "NGN";
   let billingPeriod:"monthly"|"annual"|null = null;
   let campaignId:string|null = null;
   let planCode:string|null = null;
@@ -60,8 +61,9 @@ Deno.serve(async (req:Request) => {
     if (campaign.objective !== "qualified_leads") {
       return json(409,{error:"unsupported_campaign_objective",message:"The current campaign release supports qualified buyer enquiries only."});
     }
-    if (campaign.currency !== "NGN" || !Number.isFinite(Number(campaign.budget_amount)) || Number(campaign.budget_amount) <= 0) {
-      return json(400,{error:"unsupported_campaign_currency_or_budget",message:"The initial Paystack integration accepts positive NGN campaign budgets only."});
+    paymentCurrency = String(campaign.currency || "NGN").trim().toUpperCase();
+    if (!["NGN","USD"].includes(paymentCurrency) || !Number.isFinite(Number(campaign.budget_amount)) || Number(campaign.budget_amount) <= 0) {
+      return json(400,{error:"unsupported_campaign_currency_or_budget",message:"Choose NGN or USD and enter a positive campaign budget."});
     }
     const {data:pricing,error:pricingError} = await admin.from("campaign_pricing_config")
       .select("enabled,qualified_lead_cost,currency").eq("id",true).maybeSingle();
@@ -69,12 +71,36 @@ Deno.serve(async (req:Request) => {
     if (!pricing?.enabled || !Number(pricing.qualified_lead_cost) || Number(pricing.qualified_lead_cost) <= 0) {
       return json(503,{error:"campaign_delivery_pricing_not_configured",message:"Campaign checkout is unavailable until VANTORA publishes and enables its qualified-lead price."});
     }
-    if (String(pricing.currency).toUpperCase() !== String(campaign.currency).toUpperCase()) {
-      return json(409,{error:"campaign_pricing_currency_mismatch"});
+    if (String(pricing.currency).toUpperCase() !== "USD") {
+      return json(409,{error:"campaign_pricing_reference_must_be_usd"});
     }
+
+    // Preserve the seller's selected payment currency, while snapshotting its USD budget
+    // equivalent so delivery can debit the agreed USD $1.00 per qualified enquiry.
+    let fxRateToUsd = 1;
+    if (paymentCurrency === "NGN") {
+      const fxResponse = await fetch("https://open.er-api.com/v6/latest/USD");
+      const fxData = await fxResponse.json().catch(() => null);
+      const ngnPerUsd = Number(fxData?.rates?.NGN);
+      if (!fxResponse.ok || fxData?.result !== "success" || !Number.isFinite(ngnPerUsd) || ngnPerUsd <= 0) {
+        return json(503,{error:"fx_quote_unavailable",message:"A reliable NGN/USD quote is temporarily unavailable. No payment was started."});
+      }
+      fxRateToUsd = 1 / ngnPerUsd;
+    }
+    const budgetUsd = Math.round(Number(campaign.budget_amount) * fxRateToUsd * 100) / 100;
+    if (!Number.isFinite(budgetUsd) || budgetUsd <= 0) return json(400,{error:"invalid_usd_budget_equivalent"});
+    const fxQuotedAt = new Date().toISOString();
+    const {error:fxSaveError} = await admin.from("seller_campaigns").update({
+      budget_amount_usd:budgetUsd,fx_rate_to_usd:fxRateToUsd,fx_quoted_at:fxQuotedAt
+    }).eq("id",campaign.id).eq("seller_id",user.id).eq("status","draft").eq("payment_status","unpaid");
+    if (fxSaveError) return json(500,{error:"could_not_save_campaign_fx_snapshot"});
+
     amountMinor = Math.round(Number(campaign.budget_amount) * 100);
-    if (amountMinor < 1) return json(400,{error:"campaign_budget_too_small",message:"Enter a budget of at least one kobo."});
-    metadata = {...metadata,campaign_id:campaign.id,purpose:"campaign_budget"};
+    const providerMinimum = paymentCurrency === "USD" ? 200 : 5000;
+    if (amountMinor < providerMinimum) {
+      return json(400,{error:"provider_minimum_not_met",message:paymentCurrency === "USD" ? "Paystack's current USD transaction minimum is $2.00." : "Paystack's current NGN transaction minimum is ₦50.00."});
+    }
+    metadata = {...metadata,campaign_id:campaign.id,purpose:"campaign_budget",currency:paymentCurrency,budget_amount_usd:budgetUsd,fx_rate_to_usd:fxRateToUsd,fx_quoted_at:fxQuotedAt};
   } else if (purpose === "plus_subscription") {
     billingPeriod = body.billing_period === "annual" ? "annual" : body.billing_period === "monthly" ? "monthly" : null;
     if (!billingPeriod) return json(400,{error:"valid_billing_period_required"});
@@ -102,14 +128,14 @@ Deno.serve(async (req:Request) => {
   const reference = `VANTORA-${crypto.randomUUID()}`;
   const {data:ledger,error:ledgerError} = await admin.from("billing_transactions").insert({
     user_id:user.id,purpose,campaign_id:campaignId,billing_period:billingPeriod,
-    provider:"paystack",reference,amount_minor:amountMinor,currency:"NGN",status:"initialized",metadata
+    provider:"paystack",reference,amount_minor:amountMinor,currency:paymentCurrency,status:"initialized",metadata
   }).select("id").single();
   if (ledgerError || !ledger) return json(500,{error:"could_not_create_payment_record"});
 
   if (campaignId) {
     const {error:paymentError} = await admin.from("campaign_payments").insert({
       campaign_id:campaignId,seller_id:user.id,provider:"paystack",provider_payment_id:reference,
-      transaction_reference:reference,amount:amountMinor/100,currency:"NGN",status:"pending"
+      transaction_reference:reference,amount:amountMinor/100,currency:paymentCurrency,status:"pending"
     });
     if (paymentError) {
       await admin.from("billing_transactions").update({status:"failed",updated_at:new Date().toISOString()}).eq("id",ledger.id);
@@ -118,7 +144,7 @@ Deno.serve(async (req:Request) => {
   }
 
   const payload:Record<string,unknown> = {
-    email:user.email,amount:amountMinor,currency:"NGN",reference,
+    email:user.email,amount:amountMinor,currency:paymentCurrency,reference,
     callback_url:`${siteUrl.replace(/\/$/,"")}/billing?reference=${encodeURIComponent(reference)}`,
     metadata:{...metadata,vantora_transaction_id:ledger.id,user_id:user.id}
   };
@@ -140,5 +166,5 @@ Deno.serve(async (req:Request) => {
     status:"pending",authorization_url:result.data.authorization_url,updated_at:new Date().toISOString()
   }).eq("id",ledger.id);
 
-  return json(200,{authorization_url:result.data.authorization_url,reference,purpose,amount_minor:amountMinor,currency:"NGN",mode});
+  return json(200,{authorization_url:result.data.authorization_url,reference,purpose,amount_minor:amountMinor,currency:paymentCurrency,mode});
 });
