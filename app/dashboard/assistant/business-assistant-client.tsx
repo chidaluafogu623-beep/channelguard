@@ -61,10 +61,10 @@ export default function BusinessAssistantClient() {
         const chunk = await reader.read();
         done = chunk.done;
         buffer += decoder.decode(chunk.value || new Uint8Array(), { stream: !done });
-        const events = buffer.split("\\n\\n");
+        const events = buffer.split("\n\n");
         buffer = events.pop() || "";
         for (const eventBlock of events) {
-          for (const line of eventBlock.split("\\n")) {
+          for (const line of eventBlock.split("\n")) {
             if (!line.startsWith("data:")) continue;
             const payload = line.slice(5).trim();
             if (!payload || payload === "[DONE]") continue;
