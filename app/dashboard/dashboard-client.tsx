@@ -189,7 +189,7 @@ export default function DashboardClient(){
   <div id="workspace-menu" className="workspaceMenu" hidden={!sidebarOpen}>
    <a href="/dashboard" onClick={()=>setSidebarOpen(false)}>Overview</a>
    <a href="/dashboard/import" onClick={()=>setSidebarOpen(false)}>Import product catalogue</a>
-   <a href="/dashboard/store-connections" onClick={()=>setSidebarOpen(false)}>Connect a store</a>
+
    <a href="/discover" onClick={()=>setSidebarOpen(false)}>Discover offers</a>
    <a href="/demand" onClick={()=>setSidebarOpen(false)}>Public buyer demand</a>
    <details className="workspaceMenuGroup"><summary>Subscription</summary><div><span className="workspacePlanName">{requestedPlan==="plus"?"VANTORA Plus":requestedPlan==="enterprise"?"Enterprise":"Campaign access"}</span><small>{requestedPlan==="plus"||requestedPlan==="enterprise"?"Selected plan · not active until billing opens":"Pay-as-you-go access"}</small><a href="/pricing" onClick={()=>setSidebarOpen(false)}>View plans & pricing</a></div></details>
