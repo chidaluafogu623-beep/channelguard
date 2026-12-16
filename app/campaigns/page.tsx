@@ -8,7 +8,7 @@ export default function CampaignsPage() {
     </header>
     <section className="campaignsProcess" aria-label="How campaigns work">
       <div className="campaignStep"><span>01</span><div><h2>Choose a published offer</h2><p>Select the product or service you want to promote. Your offer must be live and have accurate details, pricing and fulfilment information.</p></div><small>YOUR OFFER</small></div>
-      <div className="campaignStep"><span>02</span><div><h2>Set the campaign brief</h2><p>Choose your objective, audience market, duration and maximum budget. The budget is a limit you set—not a charge already taken.</p></div><small>YOUR TARGET</small></div>
+      <div className="campaignStep"><span>02</span><div><h2>Set the campaign brief</h2><p>Choose your target market, duration and maximum budget. The first release is optimized for qualified buyer enquiries; other campaign objectives will be added when their delivery and billing are supported. The budget is a limit you set—not a charge already taken.</p></div><small>YOUR TARGET</small></div>
       <div className="campaignStep"><span>03</span><div><h2>Review the cost and pay</h2><p>Your campaign budget is the amount allocated to distribution. ₦3,500 is the minimum for NGN campaigns; you can choose a higher budget for a larger planned distribution. Before payment, VANTORA must show the channels, audience, delivery estimate, duration and refund terms.</p></div><small>YOUR APPROVAL</small></div>
       <div className="campaignStep"><span>04</span><div><h2>Track delivery and outcomes</h2><p>Follow campaign delivery, qualified enquiries, checkout visits and buyer-confirmed outcomes as separate measurements. Clicks are not counted as sales.</p></div><small>YOUR RESULTS</small></div>
     </section>
