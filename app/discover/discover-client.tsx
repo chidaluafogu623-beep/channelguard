@@ -113,7 +113,7 @@ export default function DiscoverClient({ offers, sponsored, trackingBase }: { of
 
   return <main className="discoverShell">
     <nav className="nav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="navLinks"><a href="/dashboard">Workspace</a><a href="/demand">Buyer demand</a><a className="navCta" href="/auth">Join</a></div></nav>
-    <section className="dashIntro"><span className="eyebrow">VANTORA DISCOVERY</span><h1>Discover offers that fit what you need.</h1><p>Search published offers by keyword, category and market. If you can't find what you need, post a buyer request and let relevant businesses respond.</p><a className="primaryButton" href="/auth">Post what you're looking for ↗</a></section>
+    <section className="dashIntro"><span className="eyebrow">VANTORA DISCOVERY</span><h1>Discover offers that fit what you need.</h1><p>Search published offers by keyword, category and market. If you can't find what you need, post a buyer request and let relevant businesses respond.</p><a className="primaryButton" href="/request">Post what you're looking for ↗</a></section>
     <section className="discoverTools" aria-label="Filter offers">
       <label className="discoverSearch">Search offers<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Try a product, service or keyword"/></label>
       <label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All categories</option>{categories.map(x=><option key={x} value={x}>{x}</option>)}</select></label>
