@@ -71,7 +71,7 @@ export default function BusinessAssistantClient(){
   const live=listings.filter(x=>x.status==="published").length;
   if(/customer|buyer|traffic|market|promot|sales|acquir/.test(q)){
    const ready= listings.filter(x=>x.status==="published"&&!!x.checkout_url&&!!x.target_market&&x.price!==null&&Number(x.price)>0);
-   const missing=live.filter(x=>!x.checkout_url||!x.target_market||x.price===null||Number(x.price)<=0);
+   const missing=listings.filter(x=>x.status==="published"&&(!x.checkout_url||!x.target_market||x.price===null||Number(x.price)<=0));
    return `You currently have ${live} published offer(s), and ${ready.length} have a recorded price, target market and checkout link. ${missing.length?missing.length+" published offer(s) need those basics completed before you promote them. ":""}A practical low-cost sequence is: (1) check the buyer-demand board for requests that genuinely match your offer; (2) improve the offer page and checkout path; (3) contact only relevant prospects through permitted channels; (4) track enquiries and completed orders separately. Do not treat impressions, matches or campaign delivery as guaranteed sales, and avoid spending on ads until the checkout path works.`;
   }
   if(/product|offer|listing|catalog/.test(q)){
