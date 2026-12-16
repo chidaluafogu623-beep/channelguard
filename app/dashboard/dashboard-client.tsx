@@ -15,7 +15,7 @@ type BuyerOfferRelation={title:string;description:string;category:string;price:n
 type BuyerMatch={id:string;buyer_request_id:string;listing_id:string;seller_id:string;status:string;match_reason:string|null;created_at:string;listings:BuyerOfferRelation|BuyerOfferRelation[]|null};
 type SaleReport={id:string;match_id:string;listing_id:string;seller_id:string;buyer_id:string;order_value:number;currency:string;status:string;seller_note:string|null;created_at:string};
 type DemandOpportunity={buyer_request_id:string;buyer_id:string;title:string;details:string;category:string;budget_min:number|null;budget_max:number|null;currency:string|null;market:string|null;urgency:string;created_at:string;match_reason:string};
-type Campaign={id:string;campaign_name:string;listing_id:string;objective:string;target_market:string|null;budget_amount:number;currency:string;fx_rate_to_usd:number|null;duration_days:number;status:string;payment_status:string;approval_status:string;created_at:string};
+type Campaign={id:string;campaign_name:string;listing_id:string;objective:string;target_market:string|null;audience_target?:number|null;budget_amount:number;currency:string;fx_rate_to_usd:number|null;duration_days:number;status:string;payment_status:string;approval_status:string;created_at:string};
 type Subscription={plan_code:string;status:string;current_period_end:string|null;cancel_at_period_end:boolean};
 type UserNotification={id:string;notification_type:string;title:string;body:string;href:string;read_at:string|null;created_at:string};
 
