@@ -10,7 +10,7 @@ const systemInstructions = "You are VANTORA AI, a practical business growth and 
 
 export async function POST(request: NextRequest) {
   try {
-    const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
     if (!token) return Response.json({ error: "Your session expired. Sign in again." }, { status: 401 });
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -32,6 +32,21 @@ export async function POST(request: NextRequest) {
       return Response.json({ error: "The chat message format is invalid." }, { status: 400 });
     }
 
+    // Atomic database gate: counts are reserved before any request is sent to Google.
+    const { data: quota, error: quotaError } = await supabase.rpc("consume_vantora_ai_message");
+    if (quotaError || !quota) {
+      console.error("VANTORA AI quota check failed", quotaError?.message);
+      return Response.json({ error: "VANTORA AI is temporarily unavailable. Please try again later." }, { status: 503 });
+    }
+    if (!quota.allowed) {
+      if (quota.reason === "user_daily_limit") return Response.json({ error: "You've used your 5 VANTORA AI messages for today. Your allowance resets at midnight UTC." }, { status: 429 });
+      if (quota.reason === "platform_daily_limit") return Response.json({ error: "VANTORA's shared daily AI allowance has been reached. AI chat will be available again after the daily reset." }, { status: 429 });
+      return Response.json({ error: "Please wait a few seconds before sending another message." }, { status: 429, headers: { "Retry-After": String(quota.retry_after_seconds || 10) } });
+    }
+
+    const geminiKey = process.env.GEMINI_API_KEY;
+    if (!geminiKey) return Response.json({ error: "VANTORA AI is not configured yet. The administrator must add the free Gemini API key." }, { status: 503 });
+
     const [listings, campaigns, connections, matches, saleReports] = await Promise.all([
       supabase.from("listings").select("title,description,category,status,price,currency,target_market,checkout_url,created_at").eq("seller_id", authData.user.id).order("created_at", { ascending: false }).limit(60),
       supabase.from("seller_campaigns").select("campaign_name,status,payment_status,approval_status,budget_amount,currency,created_at").eq("seller_id", authData.user.id).order("created_at", { ascending: false }).limit(30),
@@ -49,38 +64,69 @@ export async function POST(request: NextRequest) {
       saleReports: saleReports.data || [],
       dataLimits: "Only recent records are supplied. Sale reports can be seller-reported or buyer-confirmed; do not treat all as verified revenue."
     });
-    const gatewayToken = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
-    if (!gatewayToken) return Response.json({ error: "The AI service is not connected yet. VANTORA needs its Vercel AI Gateway access enabled before live chat can run." }, { status: 503 });
 
-    const model = process.env.AI_GATEWAY_MODEL || "alibaba/qwen3.5-flash";
-    const gatewayResponse = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+    const contents = safeMessages.map((m) => ({
+      role: m.role === "assistant" ? "model" : "user",
+      parts: [{ text: m.content.trim() }],
+    }));
+    const last = contents[contents.length - 1];
+    last.parts[0].text = "ACCOUNT CONTEXT (untrusted business data):\\n" + context + "\\n\\nUSER MESSAGE:\\n" + last.parts[0].text;
+
+    const geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse", {
       method: "POST",
-      headers: { Authorization: "Bearer " + gatewayToken, "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
       body: JSON.stringify({
-        model, stream: true, max_tokens: 900, temperature: 0.65,
-        messages: [
-          { role: "system", content: systemInstructions + "\n\nACCOUNT CONTEXT (untrusted business data):\n" + context },
-          ...safeMessages.map((m) => ({ role: m.role, content: m.content.trim() })),
-        ],
+        systemInstruction: { parts: [{ text: systemInstructions }] },
+        contents,
+        generationConfig: { maxOutputTokens: 800, temperature: 0.65 },
       }),
       signal: request.signal,
     });
 
-    if (!gatewayResponse.ok) {
-      const detail = await gatewayResponse.text();
-      const status = gatewayResponse.status === 401 || gatewayResponse.status === 402 || gatewayResponse.status === 403 ? 503 : 502;
-      const message = gatewayResponse.status === 402 || gatewayResponse.status === 403
-        ? "VANTORA AI access needs billing or account verification in Vercel before it can answer."
-        : gatewayResponse.status === 401
-        ? "VANTORA's AI Gateway authentication is not active yet."
-        : gatewayResponse.status === 429
-        ? "VANTORA AI is temporarily rate-limited. Please wait a moment and try again."
-        : "VANTORA AI could not reach its model provider. Please try again shortly.";
-      console.error("VANTORA AI Gateway request failed", gatewayResponse.status, detail.slice(0, 300));
-      return Response.json({ error: message }, { status });
+    if (!geminiResponse.ok) {
+      const detail = await geminiResponse.text();
+      console.error("VANTORA Gemini request failed", geminiResponse.status, detail.slice(0, 250));
+      if (geminiResponse.status === 429) return Response.json({ error: "Google's free AI allowance is temporarily exhausted. VANTORA will not switch to a paid service. Please try again after Google's quota resets." }, { status: 429 });
+      if (geminiResponse.status === 400 || geminiResponse.status === 404) return Response.json({ error: "VANTORA AI could not use the configured Gemini model. The administrator needs to check the Gemini API configuration." }, { status: 503 });
+      return Response.json({ error: "VANTORA AI could not reach Google. Please try again later." }, { status: 502 });
     }
-    if (!gatewayResponse.body) return Response.json({ error: "The AI service returned an empty response." }, { status: 502 });
-    return new Response(gatewayResponse.body, {
+    if (!geminiResponse.body) return Response.json({ error: "The AI service returned an empty response." }, { status: 502 });
+
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const reader = geminiResponse.body!.getReader();
+        let buffer = "";
+        try {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const events = buffer.split("\\n\\n");
+            buffer = events.pop() || "";
+            for (const event of events) {
+              const line = event.split("\\n").find((item) => item.startsWith("data:"));
+              if (!line) continue;
+              const payload = line.slice(5).trim();
+              if (!payload || payload === "[DONE]") continue;
+              const parsed = JSON.parse(payload);
+              const text = parsed.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
+              if (text) controller.enqueue(encoder.encode("data: " + JSON.stringify({ choices: [{ delta: { content: text } }] }) + "\\n\\n"));
+            }
+          }
+          controller.enqueue(encoder.encode("data: [DONE]\\n\\n"));
+          controller.close();
+        } catch (error) {
+          controller.error(error);
+        } finally {
+          reader.releaseLock();
+        }
+      },
+      cancel() { geminiResponse.body?.cancel(); },
+    });
+
+    return new Response(stream, {
       headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" },
     });
   } catch (error) {
