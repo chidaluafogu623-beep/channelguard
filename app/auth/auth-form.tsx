@@ -57,7 +57,7 @@ export default function AuthForm() {
     try {
       const supabase = getSupabaseBrowserClient();
       if (mode === "signup") {
-        const {data,error} = await supabase.auth.signUp({email,password,options:{data:{display_name:name,account_type:accountType,requested_plan:requestedPlan,requested_billing_period:billingPeriod},emailRedirectTo:`${window.location.origin}/auth/callback?plan=${requestedPlan}&billing=${billingPeriod}&role=${accountType}&next=${encodeURIComponent(nextPath)}`}});
+        const {data,error} = await supabase.auth.signUp({email,password,options:{data:{display_name:name,account_type:accountType,requested_plan:requestedPlan,requested_billing_period:billingPeriod},emailRedirectTo:`${window.location.origin}/auth/callback?plan=${requestedPlan}&billing=${billingPeriod}&role=${accountType}&next=${encodeURIComponent(nextPath)}&ref=${encodeURIComponent(referralCode)}`}});
         if (error) throw error;
         if (data.user && data.session) {
           const {error:profileError}=await supabase.from("profiles").upsert({id:data.user.id,display_name:name,account_type:accountType,requested_plan:requestedPlan,requested_billing_period:billingPeriod});
