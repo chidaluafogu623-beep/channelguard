@@ -14,7 +14,7 @@ type BuyerOfferRelation={title:string;description:string;category:string;price:n
 type BuyerMatch={id:string;buyer_request_id:string;listing_id:string;seller_id:string;status:string;match_reason:string|null;created_at:string;listings:BuyerOfferRelation|BuyerOfferRelation[]|null};
 type SaleReport={id:string;match_id:string;listing_id:string;seller_id:string;buyer_id:string;order_value:number;currency:string;status:string;seller_note:string|null;created_at:string};
 type DemandOpportunity={buyer_request_id:string;buyer_id:string;title:string;details:string;category:string;budget_min:number|null;budget_max:number|null;currency:string|null;market:string|null;urgency:string;created_at:string;match_reason:string};
-type Campaign={id:string;campaign_name:string;listing_id:string;objective:string;target_market:string|null;budget_amount:number;currency:string;duration_days:number;status:string;payment_status:string;approval_status:string;created_at:string};
+type Campaign={id:string;campaign_name:string;listing_id:string;objective:string;target_market:string|null;budget_amount:number;currency:string;fx_rate_to_usd:number|null;duration_days:number;status:string;payment_status:string;approval_status:string;created_at:string};
 type Subscription={plan_code:string;status:string;current_period_end:string|null;cancel_at_period_end:boolean};
 type UserNotification={id:string;notification_type:string;title:string;body:string;href:string;read_at:string|null;created_at:string};
 
@@ -33,13 +33,6 @@ export default function DashboardClient(){
  const [campaigns,setCampaigns]=useState<Campaign[]>([]);
  const [subscriptions,setSubscriptions]=useState<Subscription[]>([]);
  const [notifications,setNotifications]=useState<UserNotification[]>([]);
- const [campaignName,setCampaignName]=useState("");
- const [campaignListing,setCampaignListing]=useState("");
- const [campaignObjective,setCampaignObjective]=useState("qualified_leads");
- const [campaignMarket,setCampaignMarket]=useState("Nigeria");
- const [budgetAmount,setBudgetAmount]=useState("");
- const [campaignDays,setCampaignDays]=useState("7");
- const [campaignBusy,setCampaignBusy]=useState(false);
  const [saleFormMatch,setSaleFormMatch]=useState<string|null>(null);
  const [saleAmount,setSaleAmount]=useState("");
  const [saleCurrency,setSaleCurrency]=useState("NGN");
@@ -80,7 +73,7 @@ export default function DashboardClient(){
    sb.from("matches").select("id,buyer_request_id,listing_id,seller_id,status,match_reason,created_at,listings(title,description,category,price,currency,target_market,status,checkout_url)").eq("buyer_id",user.id).order("created_at",{ascending:false}),
    sb.from("sale_reports").select("id,match_id,listing_id,seller_id,buyer_id,order_value,currency,status,seller_note,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("sale_reports").select("id,match_id,listing_id,seller_id,buyer_id,order_value,currency,status,seller_note,created_at").eq("buyer_id",user.id).order("created_at",{ascending:false}),
-   sb.from("seller_campaigns").select("id,campaign_name,listing_id,objective,target_market,budget_amount,currency,duration_days,status,payment_status,approval_status,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
+   sb.from("seller_campaigns").select("id,campaign_name,listing_id,objective,target_market,budget_amount,currency,fx_rate_to_usd,duration_days,status,payment_status,approval_status,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("seller_subscriptions").select("plan_code,status,current_period_end,cancel_at_period_end").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("user_notifications").select("id,notification_type,title,body,href,read_at,created_at").order("created_at",{ascending:false}).limit(20)
   ]);
@@ -111,21 +104,6 @@ export default function DashboardClient(){
    setTitle("");setDescription("");setPrice("");setBudget("");setMinimumBudget("");setRequestUrgency("flexible");setFulfilmentPreference("");setShareRequest(false);setCheckout("");setImageUrl("");await load();
   }catch(e){setMessage(e instanceof Error?e.message:"Could not save this yet.");}
   finally{setBusy(false);}
- }
- async function createCampaign(e:React.FormEvent<HTMLFormElement>){
-  e.preventDefault();setCampaignBusy(true);setMessage("");
-  try{
-   const chosen=listings.find(item=>item.id===campaignListing&&item.status==="published");
-   if(!chosen)throw new Error("Choose one of your published offers first.");
-   const amount=Number(budgetAmount),days=Number(campaignDays);
-   if(!Number.isFinite(amount)||amount<3500)throw new Error("The minimum VANTORA campaign service budget is ₦3,500, billed in NGN.");
-   if(!Number.isInteger(days)||days<1||days>90)throw new Error("Choose a campaign duration between 1 and 90 days.");
-   const sb=getSupabaseBrowserClient();
-   const {error}=await sb.from("seller_campaigns").insert({seller_id:userId,listing_id:chosen.id,campaign_name:campaignName,objective:campaignObjective,target_market:campaignMarket,budget_amount:amount,currency:"NGN",duration_days:days,status:"draft",payment_status:"unpaid"});
-   if(error)throw error;
-   setCampaignName("");setBudgetAmount("");setMessage("Campaign saved as a draft. It cannot run until VANTORA payment activation is enabled.");await load();
-  }catch(e){setMessage(e instanceof Error?e.message:"Could not save this campaign.");}
-  finally{setCampaignBusy(false);}
  }
  async function setListingStatus(id:string,status:"published"|"paused"){
   const sb=getSupabaseBrowserClient();const {error}=await sb.from("listings").update({status}).eq("id",id).eq("seller_id",userId);
