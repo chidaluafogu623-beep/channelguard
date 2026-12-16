@@ -87,7 +87,7 @@ Deno.serve(async (req: Request) => {
         ? (new Intl.DisplayNames(["en"], { type: "region" }).of(target.toUpperCase()) || target).toLowerCase()
         : (legacyMarketAliases[target] || target);
       if (target && !["global", "all markets"].includes(target)) {
-        const quoteMarket = (value: string) => `"${value.replace(/\\/g,"\\\\").replace(/"/g,\\"\\")}"`; requestQuery = requestQuery.or(`market.ilike.${quoteMarket(target)},market.ilike.${quoteMarket(marketAlias)}`);
+        const quoteMarket = (value: string) => `"${value.replaceAll('"', '')}"`; requestQuery = requestQuery.or(`market.ilike.${quoteMarket(target)},market.ilike.${quoteMarket(marketAlias)}`);
       }
       const { data: openRequests, error: requestError } = await requestQuery
         .order("created_at", { ascending: false }).limit(1000);
