@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { trackCampaignEvent } from "@/lib/campaign-tracking";
 
 type Offer = {
   id: string;
@@ -63,11 +63,8 @@ export default function DiscoverClient({ offers, sponsored, trackingBase }: { of
             if (!active || recordedImpressions.current.has(campaignId) || pendingImpressions.current.has(campaignId)) return;
             pendingImpressions.current.add(campaignId);
             try {
-              const sb = getSupabaseBrowserClient();
-              const { data } = await sb.auth.getUser();
-              if (!active || !data.user) return;
-              const { error } = await sb.rpc("record_campaign_event", { p_campaign_id: campaignId, p_event_type: "impression" });
-              if (!error) recordedImpressions.current.add(campaignId);
+              const recorded = await trackCampaignEvent(campaignId, "impression");
+              if (recorded) recordedImpressions.current.add(campaignId);
             } finally {
               pendingImpressions.current.delete(campaignId);
             }
@@ -88,9 +85,7 @@ export default function DiscoverClient({ offers, sponsored, trackingBase }: { of
   }, [sponsoredFiltered]);
 
   async function recordSponsoredClick(campaignId:string,eventType:"click"|"whatsapp_click"|"website_visit"="click") {
-    const sb = getSupabaseBrowserClient();
-    const { data } = await sb.auth.getUser();
-    if (data.user) await sb.rpc("record_campaign_event", { p_campaign_id:campaignId, p_event_type:eventType });
+    await trackCampaignEvent(campaignId,eventType);
   }
 
   return <main className="discoverShell">
