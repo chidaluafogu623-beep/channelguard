@@ -32,7 +32,9 @@ Deno.serve(async(req:Request)=>{
  await admin.from("billing_transactions").update({status:"paid",provider_transaction_id:String(data.id),provider_customer_code:customerCode,paid_at:data.paid_at||new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",tx.id);
  if(tx.purpose==="campaign_budget"&&tx.campaign_id){
    const {data:campaign}=await admin.from("seller_campaigns").select("id,seller_id,status,payment_status,approval_status,budget_amount,budget_amount_usd,currency,duration_days").eq("id",tx.campaign_id).maybeSingle();
-   if(!campaign||campaign.seller_id!==user.id||campaign.currency!==tx.currency||!campaign.budget_amount_usd||campaign.approval_status!=="approved"||campaign.status!=="draft"||campaign.payment_status!=="unpaid"||Math.round(Number(campaign.budget_amount)*100)!==Number(tx.amount_minor))return json(409,{error:"campaign_not_eligible_for_activation"});
+   const expectedCurrency=campaign?.currency==="NGN"?"NGN":"USD";
+   const expectedAmount=campaign?.currency==="NGN"?Number(campaign?.budget_amount):Number(campaign?.budget_amount_usd);
+   if(!campaign||campaign.seller_id!==user.id||tx.currency!==expectedCurrency||!campaign.budget_amount_usd||campaign.approval_status!=="approved"||campaign.status!=="draft"||campaign.payment_status!=="unpaid"||Math.round(expectedAmount*100)!==Number(tx.amount_minor))return json(409,{error:"campaign_not_eligible_for_activation"});
    const now=new Date(),end=new Date(now.getTime()+Number(campaign.duration_days)*86400000);
    await admin.from("campaign_payments").update({status:"paid",provider_payment_id:String(data.id),verified_at:now.toISOString()}).eq("transaction_reference",reference).eq("seller_id",user.id);
    const {error}=await admin.from("seller_campaigns").update({status:"active",payment_status:"paid",starts_at:now.toISOString(),ends_at:end.toISOString(),updated_at:now.toISOString()}).eq("id",campaign.id).eq("status","draft").eq("payment_status","unpaid");
