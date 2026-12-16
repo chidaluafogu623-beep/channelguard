@@ -31,7 +31,7 @@ Deno.serve(async(req:Request)=>{
  const customerCode=typeof data.customer?.customer_code==="string"?data.customer.customer_code:null;
  await admin.from("billing_transactions").update({status:"paid",provider_transaction_id:String(data.id),provider_customer_code:customerCode,paid_at:data.paid_at||new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",tx.id);
  if(tx.purpose==="campaign_budget"&&tx.campaign_id){
-   const {data:campaign}=await admin.from("seller_campaigns").select("id,seller_id,status,payment_status,approval_status,budget_amount,currency,duration_days").eq("id",tx.campaign_id).maybeSingle();
+   const {data:campaign}=await admin.from("seller_campaigns").select("id,seller_id,status,payment_status,approval_status,budget_amount,budget_amount_usd,currency,duration_days").eq("id",tx.campaign_id).maybeSingle();
    if(!campaign||campaign.seller_id!==user.id||campaign.currency!==tx.currency||!campaign.budget_amount_usd||campaign.approval_status!=="approved"||campaign.status!=="draft"||campaign.payment_status!=="unpaid"||Math.round(Number(campaign.budget_amount)*100)!==Number(tx.amount_minor))return json(409,{error:"campaign_not_eligible_for_activation"});
    const now=new Date(),end=new Date(now.getTime()+Number(campaign.duration_days)*86400000);
    await admin.from("campaign_payments").update({status:"paid",provider_payment_id:String(data.id),verified_at:now.toISOString()}).eq("transaction_reference",reference).eq("seller_id",user.id);
