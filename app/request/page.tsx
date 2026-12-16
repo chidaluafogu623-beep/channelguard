@@ -15,7 +15,7 @@ export default function RequestPage() {
         <div className="navLinks">
           <a href="/discover">Explore offers</a>
           <a href="/demand">Buyer demand</a>
-          <a className="navCta" href="/auth?role=buyer">Join as a buyer ↗</a>
+          <a className="navCta" href="/auth?role=buyer&next=%2Frequest%2Fnew">Join as a buyer ↗</a>
         </div>
       </nav>
       <section className="dashIntro">
@@ -23,7 +23,7 @@ export default function RequestPage() {
         <h1>Tell us what you need. Find businesses that can help.</h1>
         <p>Describe the product or service you are looking for, your preferred market and (if you want) your budget. VANTORA can compare your request with relevant published offers and help you connect with businesses when a suitable match is available.</p>
         <div className="heroActions">
-          <a className="primaryButton" href="/auth?role=buyer">Post a free buyer request ↗</a>
+          <a className="primaryButton" href="/auth?role=buyer&next=%2Frequest%2Fnew">Post a free buyer request ↗</a>
           <a className="secondaryButton" href="/discover">Browse published offers ↗</a>
         </div>
         <p className="finePrint">Buyer requests are free. You do not pay VANTORA to look for products or contact sellers. You will need to create an account so you can receive and manage replies.</p>
@@ -40,7 +40,7 @@ export default function RequestPage() {
         <span className="eyebrow">START WITH WHAT YOU NEED</span>
         <h2>Post a request without paying a buyer fee.</h2>
         <p>VANTORA helps people discover relevant businesses and make buyer-seller connections. A match is not a guarantee that a product is available or that a purchase will happen; confirm details directly with the seller.</p>
-        <a className="primaryButton" href="/auth?role=buyer">Create a buyer account ↗</a>
+        <a className="primaryButton" href="/auth?role=buyer&next=%2Frequest%2Fnew">Create a buyer account ↗</a>
       </section>
       <footer><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><span>Where demand meets business.</span></footer>
     </main>
