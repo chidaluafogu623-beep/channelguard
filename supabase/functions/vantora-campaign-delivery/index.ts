@@ -66,17 +66,22 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
-      const { data: openRequests, error: requestError } = await db.from("buyer_requests")
+      let requestQuery = db.from("buyer_requests")
         .select("id,buyer_id,title,details,category,market,budget_min,budget_max,currency")
         .eq("status", "open").eq("publicly_discoverable", true)
-        .neq("buyer_id", campaign.seller_id).order("created_at", { ascending: false }).limit(250);
+        .neq("buyer_id", campaign.seller_id);
+      const target = (campaign.target_market || "").trim().toLowerCase();
+      if (target && !["global", "all markets"].includes(target)) {
+        requestQuery = requestQuery.ilike("market", campaign.target_market.trim());
+      }
+      const { data: openRequests, error: requestError } = await requestQuery
+        .order("created_at", { ascending: false }).limit(1000);
       if (requestError) throw requestError;
 
-      const target = (campaign.target_market || "").trim().toLowerCase();
       const offerTokens = meaningfulTokens(`${listing.title ?? ""} ${listing.description ?? ""}`);
       const eligible = (openRequests ?? []).filter((r: BuyerRequest) => {
         const requestMarket = (r.market || "").trim().toLowerCase();
-        const marketOK = !target || ["global", "all markets"].includes(target) || !requestMarket || requestMarket === "global" || requestMarket === target;
+        const marketOK = !target || ["global", "all markets"].includes(target) || requestMarket === target;
         const currencyOK = !r.currency || !listing.currency || r.currency.trim().toUpperCase() === listing.currency.trim().toUpperCase();
         const budgetOK = listing.price == null || ((r.budget_min == null || Number(listing.price) >= Number(r.budget_min)) && (r.budget_max == null || Number(listing.price) <= Number(r.budget_max)));
         const exactCategory = (r.category || "").trim().toLowerCase() === (listing.category || "").trim().toLowerCase();
