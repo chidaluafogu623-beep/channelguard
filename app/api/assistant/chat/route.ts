@@ -32,21 +32,6 @@ export async function POST(request: NextRequest) {
       return Response.json({ error: "The chat message format is invalid." }, { status: 400 });
     }
 
-    // Atomic database gate: counts are reserved before any request is sent to Google.
-    const { data: quota, error: quotaError } = await supabase.rpc("consume_vantora_ai_message");
-    if (quotaError || !quota) {
-      console.error("VANTORA AI quota check failed", quotaError?.message);
-      return Response.json({ error: "VANTORA AI is temporarily unavailable. Please try again later." }, { status: 503 });
-    }
-    if (!quota.allowed) {
-      if (quota.reason === "user_daily_limit") return Response.json({ error: "You've used your 5 VANTORA AI messages for today. Your allowance resets at midnight UTC." }, { status: 429 });
-      if (quota.reason === "platform_daily_limit") return Response.json({ error: "VANTORA's shared daily AI allowance has been reached. AI chat will be available again after the daily reset." }, { status: 429 });
-      return Response.json({ error: "Please wait a few seconds before sending another message." }, { status: 429, headers: { "Retry-After": String(quota.retry_after_seconds || 10) } });
-    }
-
-    const geminiKey = process.env.GEMINI_API_KEY;
-    if (!geminiKey) return Response.json({ error: "VANTORA AI is not configured yet. The administrator must add the free Gemini API key." }, { status: 503 });
-
     const [listings, campaigns, connections, matches, saleReports] = await Promise.all([
       supabase.from("listings").select("title,description,category,status,price,currency,target_market,checkout_url,created_at").eq("seller_id", authData.user.id).order("created_at", { ascending: false }).limit(60),
       supabase.from("seller_campaigns").select("campaign_name,status,payment_status,approval_status,budget_amount,currency,created_at").eq("seller_id", authData.user.id).order("created_at", { ascending: false }).limit(30),
@@ -64,6 +49,18 @@ export async function POST(request: NextRequest) {
       saleReports: saleReports.data || [],
       dataLimits: "Only recent records are supplied. Sale reports can be seller-reported or buyer-confirmed; do not treat all as verified revenue."
     });
+
+    // Atomic database gate: counts are reserved before any request is sent to Google.
+    const { data: quota, error: quotaError } = await supabase.rpc("consume_vantora_ai_message");
+    if (quotaError || !quota) {
+      console.error("VANTORA AI quota check failed", quotaError?.message);
+      return Response.json({ error: "VANTORA AI is temporarily unavailable. Please try again later." }, { status: 503 });
+    }
+    if (!quota.allowed) {
+      if (quota.reason === "user_daily_limit") return Response.json({ error: "You've used your 5 VANTORA AI messages for today. Your allowance resets at midnight UTC." }, { status: 429 });
+      if (quota.reason === "platform_daily_limit") return Response.json({ error: "VANTORA's shared daily AI allowance has been reached. AI chat will be available again after the daily reset." }, { status: 429 });
+      return Response.json({ error: "Please wait a few seconds before sending another message." }, { status: 429, headers: { "Retry-After": String(quota.retry_after_seconds || 10) } });
+    }
 
     const contents = safeMessages.map((m) => ({
       role: m.role === "assistant" ? "model" : "user",
