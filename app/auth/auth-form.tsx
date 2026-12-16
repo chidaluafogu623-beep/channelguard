@@ -16,7 +16,8 @@ export default function AuthForm() {
   const [requestedPlan,setRequestedPlan] = useState<"campaign_access"|"plus"|"enterprise">("campaign_access");
   const [billingPeriod,setBillingPeriod] = useState<"monthly"|"annual">("monthly");
   const [nextPath,setNextPath] = useState("/dashboard");
-  useEffect(() => { const params = new URLSearchParams(window.location.search); const plan=params.get("plan"); const billing=params.get("billing"); const role=params.get("role"); const next=params.get("next"); if (next && next.startsWith("/") && !next.startsWith("//")) setNextPath(next); if (plan === "plus" || plan === "enterprise" || plan === "campaign_access") setRequestedPlan(plan); if (billing === "annual" || billing === "monthly") setBillingPeriod(billing); if (role === "buyer" || role === "seller") setAccountType(role); }, []);
+  const [referralCode,setReferralCode] = useState("");
+  useEffect(() => { const params = new URLSearchParams(window.location.search); const plan=params.get("plan"); const billing=params.get("billing"); const role=params.get("role"); const next=params.get("next"); const ref=params.get("ref"); if (next && next.startsWith("/") && !next.startsWith("//")) setNextPath(next); if (ref && /^[A-Za-z0-9]{6,20}$/.test(ref)) setReferralCode(ref.toUpperCase()); if (plan === "plus" || plan === "enterprise" || plan === "campaign_access") setRequestedPlan(plan); if (billing === "annual" || billing === "monthly") setBillingPeriod(billing); if (role === "buyer" || role === "seller") setAccountType(role); }, []);
 
   async function continueWithGoogle() {
     setBusy(true); setMessage("");
@@ -25,7 +26,7 @@ export default function AuthForm() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?plan=${requestedPlan}&billing=${billingPeriod}&role=${accountType}&next=${encodeURIComponent(nextPath)}`,
+          redirectTo: `${window.location.origin}/auth/callback?plan=${requestedPlan}&billing=${billingPeriod}&role=${accountType}&next=${encodeURIComponent(nextPath)}&ref=${encodeURIComponent(referralCode)}`,
           queryParams: { access_type: "online", prompt: "select_account" },
         },
       });
@@ -61,12 +62,14 @@ export default function AuthForm() {
         if (data.user && data.session) {
           const {error:profileError}=await supabase.from("profiles").upsert({id:data.user.id,display_name:name,account_type:accountType,requested_plan:requestedPlan,requested_billing_period:billingPeriod});
           if(profileError) throw profileError;
+          if (referralCode) { const {error:referralError}=await supabase.rpc("attribute_referral_code",{p_code:referralCode}); if(referralError) setMessage("Your account was created, but the referral could not be recorded. You can still continue."); }
           router.push(nextPath); router.refresh();
         } else setMessage("Check your email for the VANTORA confirmation link. Your " + (requestedPlan === "plus" ? "VANTORA Plus" : requestedPlan === "enterprise" ? "Enterprise" : "Campaign access") + " selection will be saved when you confirm. Paid features are not activated until billing opens.");
       } else {
         const {data,error} = await supabase.auth.signInWithPassword({email,password});
         if (error) throw error;
-        router.push("/dashboard"); router.refresh();
+        if (referralCode) { const {error:referralError}=await supabase.rpc("attribute_referral_code",{p_code:referralCode}); if(referralError) setMessage("Signed in, but the referral could not be recorded."); }
+        router.push(nextPath); router.refresh();
       }
     } catch (err) { setMessage(err instanceof Error ? err.message : "Something went wrong."); }
     finally { setBusy(false); }
