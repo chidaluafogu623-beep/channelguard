@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-type Connection = { id:string; provider:string; store_url:string; store_name:string|null; status:string; last_synced_at:string|null; last_sync_error:string|null };
+type Connection = { id:string; provider:string; store_url:string; store_name:string|null; status:string; default_currency:string; target_market:string; last_synced_at:string|null; last_sync_error:string|null };
 export default function StoreConnectionsClient(){
  const router=useRouter(); const params=useSearchParams();
  const [connections,setConnections]=useState<Connection[]>([]);
@@ -18,7 +18,7 @@ export default function StoreConnectionsClient(){
   const sb=getSupabaseBrowserClient();
   const {data:{user},error:authError}=await sb.auth.getUser();
   if(authError||!user){router.replace("/auth");return;}
-  const {data,error}=await sb.from("store_connections").select("id,provider,store_url,store_name,status,last_synced_at,last_sync_error").eq("user_id",user.id).order("created_at",{ascending:false});
+  const {data,error}=await sb.from("store_connections").select("id,provider,store_url,store_name,status,default_currency,target_market,last_synced_at,last_sync_error").eq("user_id",user.id).order("created_at",{ascending:false});
   if(error)throw error;setConnections((data||[]) as Connection[]);
  }
  useEffect(()=>{load().catch(e=>setMessage(e.message));},[]);
@@ -31,11 +31,11 @@ export default function StoreConnectionsClient(){
    window.location.assign(data.authorization_url);
   }catch(e){setMessage(e instanceof Error?e.message:"Could not connect this store.");setBusy(false);}
  }
- async function sync(id:string){
-  setSyncing(id);setMessage("");
+ async function sync(connection:Connection){
+  setSyncing(connection.id);setMessage("");
   try{
    const sb=getSupabaseBrowserClient();
-   const {data,error}=await sb.functions.invoke("woocommerce-store-connector",{body:{action:"sync",connection_id:id,default_currency:currency,target_market:market}});
+   const {data,error}=await sb.functions.invoke("woocommerce-store-connector",{body:{action:"sync",connection_id:connection.id,default_currency:connection.default_currency||"NGN",target_market:connection.target_market||"Global"}});
    if(error)throw error;if(data?.error)throw new Error(data.error);
    setMessage(data.message||"Product sync completed.");await load();
   }catch(e){setMessage(e instanceof Error?e.message:"Product sync failed.");}
@@ -55,9 +55,10 @@ export default function StoreConnectionsClient(){
    </div>
    <div className="dashPanel"><h2>Your connected stores</h2>
     {!connections.length?<p className="emptyState">No native stores connected yet.</p>:connections.map(c=><article className="activityItem" key={c.id}>
-     <strong>{c.store_name||c.store_url}</strong><span>{c.provider} · {c.status}</span><small>{c.last_synced_at?("Last synced "+new Date(c.last_synced_at).toLocaleString()):"Products not synced yet"}</small>
+     <strong>{c.store_name||c.store_url}</strong><span>{c.provider} · {c.status}</span><small>{c.default_currency} · {c.target_market}</small>
+     <small>{c.last_synced_at?("Last synced "+new Date(c.last_synced_at).toLocaleString()):"Products not synced yet"}</small>
      {c.last_sync_error&&<small>{c.last_sync_error}</small>}
-     {c.provider==="woocommerce"&&c.status==="connected"&&<button className="secondaryButton" type="button" disabled={syncing===c.id} onClick={()=>void sync(c.id)}>{syncing===c.id?"Syncing products…":"Sync products as drafts"}</button>}
+     {c.provider==="woocommerce"&&c.status==="connected"&&<button className="secondaryButton" type="button" disabled={syncing===c.id} onClick={()=>void sync(c)}>{syncing===c.id?"Syncing products…":"Sync products as drafts"}</button>}
     </article>)}
    </div>
   </section>
