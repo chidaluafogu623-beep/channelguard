@@ -24,8 +24,10 @@ Deno.serve(async (req:Request) => {
   const mode = Deno.env.get("PAYSTACK_MODE") || "disabled";
   const siteUrl = Deno.env.get("VANTORA_SITE_URL") || "https://channelguard-next.vercel.app";
   if (!url || !anon || !service) return json(503,{error:"billing_backend_not_configured"});
-  if (mode !== "test" || !secret || !secret.startsWith("sk_test_")) {
-    return json(503,{error:"test_billing_not_configured",message:"Only Paystack test mode is permitted until the merchant account is adult-managed and live billing is formally enabled."});
+  const testModeAllowed = mode === "test" && Deno.env.get("VANTORA_ALLOW_TEST_CHECKOUT") === "true" && Boolean(secret?.startsWith("sk_test_"));
+  const liveModeAllowed = mode === "live" && Deno.env.get("PAYSTACK_LIVE_ENABLED") === "true" && Boolean(secret?.startsWith("sk_live_"));
+  if (!testModeAllowed && !liveModeAllowed) {
+    return json(503,{error:"billing_not_configured",message:"Campaign checkout is unavailable. Test mode needs a Paystack test key; live mode requires an adult-managed merchant account and explicit live enablement."});
   }
 
   const userClient = createClient(url, anon, {global:{headers:{Authorization:authHeader}},auth:{persistSession:false,autoRefreshToken:false}});
@@ -48,17 +50,30 @@ Deno.serve(async (req:Request) => {
     campaignId = typeof body.campaign_id === "string" ? body.campaign_id : null;
     if (!campaignId || !/^[0-9a-f-]{36}$/i.test(campaignId)) return json(400,{error:"valid_campaign_id_required"});
     const {data:campaign,error} = await userClient.from("seller_campaigns")
-      .select("id,seller_id,status,payment_status,approval_status,budget_amount,currency,duration_days")
+      .select("id,seller_id,status,payment_status,approval_status,objective,budget_amount,currency,duration_days")
       .eq("id",campaignId).maybeSingle();
     if (error) return json(500,{error:"campaign_lookup_failed"});
     if (!campaign || campaign.seller_id !== user.id) return json(404,{error:"campaign_not_found"});
     if (campaign.status !== "draft" || campaign.payment_status !== "unpaid" || campaign.approval_status !== "approved") {
       return json(409,{error:"campaign_not_ready_for_payment",message:"A campaign must be approved and remain an unpaid draft before checkout."});
     }
+    if (campaign.objective !== "qualified_leads") {
+      return json(409,{error:"unsupported_campaign_objective",message:"The current campaign release supports qualified buyer enquiries only."});
+    }
     if (campaign.currency !== "NGN" || !Number.isFinite(Number(campaign.budget_amount)) || Number(campaign.budget_amount) <= 0) {
-      return json(400,{error:"unsupported_campaign_currency_or_budget",message:"The current Paystack checkout supports NGN campaign budgets only. There is no fixed campaign minimum; international currency checkout is not enabled yet."});
+      return json(400,{error:"unsupported_campaign_currency_or_budget",message:"The initial Paystack integration accepts positive NGN campaign budgets only."});
+    }
+    const {data:pricing,error:pricingError} = await admin.from("campaign_pricing_config")
+      .select("enabled,qualified_lead_cost,currency").eq("id",true).maybeSingle();
+    if (pricingError) return json(500,{error:"campaign_pricing_lookup_failed"});
+    if (!pricing?.enabled || !Number(pricing.qualified_lead_cost) || Number(pricing.qualified_lead_cost) <= 0) {
+      return json(503,{error:"campaign_delivery_pricing_not_configured",message:"Campaign checkout is unavailable until VANTORA publishes and enables its qualified-lead price."});
+    }
+    if (String(pricing.currency).toUpperCase() !== String(campaign.currency).toUpperCase()) {
+      return json(409,{error:"campaign_pricing_currency_mismatch"});
     }
     amountMinor = Math.round(Number(campaign.budget_amount) * 100);
+    if (amountMinor < 1) return json(400,{error:"campaign_budget_too_small",message:"Enter a budget of at least one kobo."});
     metadata = {...metadata,campaign_id:campaign.id,purpose:"campaign_budget"};
   } else if (purpose === "plus_subscription") {
     billingPeriod = body.billing_period === "annual" ? "annual" : body.billing_period === "monthly" ? "monthly" : null;
@@ -125,5 +140,5 @@ Deno.serve(async (req:Request) => {
     status:"pending",authorization_url:result.data.authorization_url,updated_at:new Date().toISOString()
   }).eq("id",ledger.id);
 
-  return json(200,{authorization_url:result.data.authorization_url,reference,purpose,amount_minor:amountMinor,currency:"NGN",mode:"live"});
+  return json(200,{authorization_url:result.data.authorization_url,reference,purpose,amount_minor:amountMinor,currency:"NGN",mode});
 });
