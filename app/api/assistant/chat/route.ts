@@ -10,7 +10,7 @@ const systemInstructions = "You are VANTORA AI, a practical business growth and 
 
 export async function POST(request: NextRequest) {
   try {
-    const token = (request.headers.get("authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+    const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
     if (!token) return Response.json({ error: "Your session expired. Sign in again." }, { status: 401 });
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
       parts: [{ text: m.content.trim() }],
     }));
     const last = contents[contents.length - 1];
-    last.parts[0].text = "ACCOUNT CONTEXT (untrusted business data):\\n" + context + "\\n\\nUSER MESSAGE:\\n" + last.parts[0].text;
+    last.parts[0].text = "ACCOUNT CONTEXT (untrusted business data):\n" + context + "\n\nUSER MESSAGE:\n" + last.parts[0].text;
 
     const geminiResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse", {
       method: "POST",
@@ -103,19 +103,19 @@ export async function POST(request: NextRequest) {
             const { value, done } = await reader.read();
             if (done) break;
             buffer += decoder.decode(value, { stream: true });
-            const events = buffer.split("\\n\\n");
+            const events = buffer.split("\n\n");
             buffer = events.pop() || "";
             for (const event of events) {
-              const line = event.split("\\n").find((item) => item.startsWith("data:"));
+              const line = event.split("\n").find((item) => item.startsWith("data:"));
               if (!line) continue;
               const payload = line.slice(5).trim();
               if (!payload || payload === "[DONE]") continue;
               const parsed = JSON.parse(payload);
               const text = parsed.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "";
-              if (text) controller.enqueue(encoder.encode("data: " + JSON.stringify({ choices: [{ delta: { content: text } }] }) + "\\n\\n"));
+              if (text) controller.enqueue(encoder.encode("data: " + JSON.stringify({ choices: [{ delta: { content: text } }] }) + "\n\n"));
             }
           }
-          controller.enqueue(encoder.encode("data: [DONE]\\n\\n"));
+          controller.enqueue(encoder.encode("data: [DONE]\n\n"));
           controller.close();
         } catch (error) {
           controller.error(error);
