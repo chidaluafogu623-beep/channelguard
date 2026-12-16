@@ -3,7 +3,7 @@
 import { useEffect,useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import { normalizeCountryTarget } from "@/lib/countries";
+import { normalizeCountryTarget, normalizeMarketIfCountry } from "@/lib/countries";
 import CampaignWorkspace from "./campaign-workspace";
 
 type Listing={id:string;title:string;category:string;status:string;price:number|null;currency:string|null;target_market:string|null;image_url:string|null;created_at:string};
@@ -103,13 +103,13 @@ export default function DashboardClient(){
     if(imageUrl.trim()&&!/^https:\/\//i.test(imageUrl.trim()))throw new Error("Product image links must start with https://.");
     const submitter=(e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null;
     const publishNow=submitter?.value==="publish";
-    const {error}=await sb.from("listings").insert({seller_id:userId,title,description,category,price:price?Number(price):null,currency:price?currency:null,checkout_url:checkout||null,image_url:imageUrl.trim()||null,target_market:market,status:publishNow?"published":"draft"});
+    const {error}=await sb.from("listings").insert({seller_id:userId,title,description,category,price:price?Number(price):null,currency:price?currency:null,checkout_url:checkout||null,image_url:imageUrl.trim()||null,target_market:normalizeMarketIfCountry(market),status:publishNow?"published":"draft"});
     if(error)throw error;setMessage(publishNow?"Offer published to VANTORA discovery.":"Offer saved as a draft. You can publish it later from Your activity.");
    }else{
     const min=minimumBudget?Number(minimumBudget):null;
     const max=budget?Number(budget):null;
     if(min!==null&&max!==null&&min>max)throw new Error("Minimum budget cannot be higher than maximum budget.");
-    const {error}=await sb.from("buyer_requests").insert({buyer_id:userId,title,details:description,category,budget_min:min,budget_max:max,currency:(min!==null||max!==null)?currency:null,market,urgency:requestUrgency,fulfilment_preference:fulfilmentPreference||null,publicly_discoverable:shareRequest,status:"open"});
+    const {error}=await sb.from("buyer_requests").insert({buyer_id:userId,title,details:description,category,budget_min:min,budget_max:max,currency:(min!==null||max!==null)?currency:null,market:normalizeMarketIfCountry(market),urgency:requestUrgency,fulfilment_preference:fulfilmentPreference||null,publicly_discoverable:shareRequest,status:"open"});
     if(error)throw error;setMessage("Buyer request submitted. You can now search published offers for a possible match.");
    }
    setTitle("");setDescription("");setPrice("");setBudget("");setMinimumBudget("");setRequestUrgency("flexible");setFulfilmentPreference("");setShareRequest(false);setCheckout("");setImageUrl("");await load();
