@@ -16,7 +16,7 @@ type Offer = {
   image_url?: string | null;
 };
 
-type SponsoredOffer = Omit<Offer, "id"> & { campaign_id:string; listing_id:string; campaign_name:string; objective:string; destination_type:string; destination_url:string|null; audience_language:string|null };
+export type SponsoredOffer = Omit<Offer, "id"> & { campaign_id:string; listing_id:string; campaign_name:string; objective:string; destination_type:string; destination_url:string|null; audience_language:string|null };
 
 export default function DiscoverClient({ offers, sponsored, trackingBase }: { offers: Offer[]; sponsored: SponsoredOffer[]; trackingBase: string | undefined }) {
   const [search, setSearch] = useState("");
