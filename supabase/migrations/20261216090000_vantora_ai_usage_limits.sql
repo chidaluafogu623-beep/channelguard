@@ -4,8 +4,11 @@ create table if not exists private.vantora_ai_daily_usage (
   usage_date date not null,
   user_id uuid,
   message_count integer not null default 0,
-  last_request_at timestamptz,
+  last_request_at timestamptz
 );
+
+create unique index if not exists vantora_ai_daily_usage_user_day
+  on private.vantora_ai_daily_usage (usage_date, user_id) where user_id is not null;
 
 create unique index if not exists vantora_ai_daily_usage_platform_day
   on private.vantora_ai_daily_usage (usage_date) where user_id is null;
