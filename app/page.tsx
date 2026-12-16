@@ -12,7 +12,7 @@ export default function Home() {
         <div className="eyebrow"><span className="pulse" /> CUSTOMER ACQUISITION, REIMAGINED</div>
         <h1>Your next customer<br/><span>is closer than you think.</span></h1>
         <p className="heroText">VANTORA helps businesses reach people already looking for what they offer — connecting buyer demand to relevant businesses and making outcomes easier to measure.</p>
-        <div className="heroActions"><a className="primaryButton" href="/auth?role=seller">I sell products or services ↗</a><a className="secondaryButton" href="/auth?role=buyer">I am looking to buy ↗</a></div><p className="finePrint">Buyers can browse and post requests without paying a seller subscription.</p>
+        <div className="heroActions"><a className="primaryButton" href="/auth?role=seller">I sell products or services ↗</a><a className="secondaryButton" href="/request">I am looking to buy ↗</a></div><p className="finePrint">Buyers can browse and post requests without paying a seller subscription.</p>
         <p className="finePrint">No guaranteed-sales claims. Clearer acquisition, transparent tracking and measurable progress.</p>
         <div className="signalCard"><div className="signalTop"><span>THE VANTORA ADVANTAGE</span><span className="liveDot">● BUILT AROUND DEMAND</span></div><div className="signalFlow"><div><b>01</b><strong>Buyer intent</strong><small>Real needs</small></div><i>→</i><div><b>02</b><strong>Relevant reach</strong><small>Better matches</small></div><i>→</i><div><b>03</b><strong>Measured results</strong><small>Clear outcomes</small></div></div></div>
       </section>
