@@ -50,7 +50,7 @@ export default function CampaignWorkspace({userId,listings,campaigns,subscriptio
  async function remove(id:string){if(!window.confirm("Delete this unpaid campaign draft?"))return;setSaving(true);setNotice("");try{const sb=getSupabaseBrowserClient();const {error}=await sb.from("seller_campaigns").delete().eq("id",id).eq("seller_id",userId).eq("status","draft").eq("payment_status","unpaid");if(error)throw error;setNotice("Draft deleted.");await onRefresh();}catch(e){setNotice(e instanceof Error?e.message:"Could not delete this draft.");}finally{setSaving(false);}}
  return <section id="campaign-workspace" className="campaignWorkspace">
   <div className="campaignWorkspaceHead"><div><span className="eyebrow">CUSTOMER ACQUISITION</span><h2>Campaign workspace</h2><p>Set your own campaign budget and duration, then track delivery and results.</p></div><a href="/campaigns">How campaign access works ↗</a></div>
-  <div className="campaignStatusLine"><span><i/> Campaign submissions are open · paid delivery starts after approval and verified checkout</span><span>{activeSub?activeSub.plan_code+" · active subscription":"Campaign Access"} · {monthlyCount}/{campaignLimit} briefs this month</span></div>
+  <div className="campaignStatusLine"><span><i/> Campaign submissions are open · paid delivery starts after approval and verified checkout</span><span>{activeSub?activeSub.plan_code+" · active subscription":"Campaign Access"} · Unlimited campaign submissions</span></div>
   <div className="campaignWorkspaceGrid">
    <div className="campaignBuilder">
     <div className="campaignBuilderTitle"><span>{editing?"EDIT DRAFT":"NEW CAMPAIGN BRIEF"}</span><h3>{editing?"Update your campaign":"What do you want to promote?"}</h3></div>
