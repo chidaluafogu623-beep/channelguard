@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trackCampaignEvent } from "@/lib/campaign-tracking";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { countryNameFromCode } from "@/lib/countries";
 
 type Offer = {
   id: string;
@@ -39,8 +40,8 @@ export default function DiscoverClient({ offers, sponsored, trackingBase }: { of
     return () => { active = false; };
   }, []);
 
-  const countryNames: Record<string,string> = { DE:"Germany", NG:"Nigeria", US:"United States", GB:"United Kingdom", CA:"Canada", AU:"Australia", NZ:"New Zealand", GH:"Ghana", KE:"Kenya", ZA:"South Africa", UG:"Uganda", TZ:"Tanzania", IN:"India", JP:"Japan", CN:"China", SG:"Singapore", AE:"United Arab Emirates", SA:"Saudi Arabia", CH:"Switzerland", SE:"Sweden", NO:"Norway", DK:"Denmark", BR:"Brazil", MX:"Mexico", PH:"Philippines", ID:"Indonesia", EG:"Egypt", PK:"Pakistan", BD:"Bangladesh" };
-  const viewerCountryName = countryNames[viewerCountry] || (viewerCountry ? new Intl.DisplayNames(["en"], { type: "region" }).of(viewerCountry) || "" : "");
+  const viewerCountryName = viewerCountry ? countryNameFromCode(viewerCountry) : "";
+  const marketLabel = (value: string) => /^[A-Z]{2}$/i.test(value) ? countryNameFromCode(value) : value;
 
   const categories = useMemo(() => Array.from(new Set(offers.map(x => x.category).filter(Boolean))).sort(), [offers]);
   const markets = useMemo(() => Array.from(new Set([...offers.map(x => x.target_market || "Market not specified"),...sponsored.map(x=>x.target_market||"Market not specified")])).sort(), [offers,sponsored]);
@@ -116,7 +117,7 @@ export default function DiscoverClient({ offers, sponsored, trackingBase }: { of
     <section className="discoverTools" aria-label="Filter offers">
       <label className="discoverSearch">Search offers<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Try a product, service or keyword"/></label>
       <label>Category<select value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All categories</option>{categories.map(x=><option key={x} value={x}>{x}</option>)}</select></label>
-      <label>Market<select value={market} onChange={e=>setMarket(e.target.value)}><option value="all">All markets</option>{markets.map(x=><option key={x} value={x}>{x}</option>)}</select></label>
+      <label>Market<select value={market} onChange={e=>setMarket(e.target.value)}><option value="all">All markets</option>{markets.map(x=><option key={x} value={x}>{marketLabel(x)}</option>)}</select></label>
       <label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest first</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>
     </section>
     {sponsoredFiltered.length>0&&<section className="sponsoredDiscovery"><div className="sponsoredDiscoveryHead"><div><span className="eyebrow">VANTORA CAMPAIGNS</span><h2>Featured for your discovery</h2><p>Paid placements from approved campaigns. Sponsored offers are labelled clearly.</p></div><span className="sponsoredLabel">SPONSORED</span></div><div className="listingGrid">{sponsoredFiltered.map(item=><article className="listingCard sponsoredListing" key={item.campaign_id} data-vantora-campaign-id={item.campaign_id}><span className="sponsoredTag">Sponsored · {item.category}</span>{item.image_url&&<img className="listingImage" src={item.image_url} alt={item.title} loading="lazy" referrerPolicy="no-referrer"/>}<h2>{item.title}</h2><p>{item.description}</p><small>{item.target_market||"Market not specified"}</small><a className="textLink" href={`/offer/${item.listing_id}`} onClick={()=>{void recordSponsoredClick(item.campaign_id);}}>View offer details ↗</a>{item.price!==null&&<strong>{item.currency||""} {item.price.toLocaleString()}</strong>}{item.objective==="whatsapp_enquiries"&&item.destination_url&&<a className="primaryButton" href={item.destination_url} target="_blank" rel="noreferrer" onClick={()=>{void recordSponsoredClick(item.campaign_id,"whatsapp_click");}}>Enquire on WhatsApp ↗</a>}{item.objective==="website_visits"&&item.destination_url&&<a className="primaryButton" href={item.destination_url} target="_blank" rel="noreferrer" onClick={()=>{void recordSponsoredClick(item.campaign_id,"website_visit");}}>Visit website or store ↗</a>}{item.objective!=="whatsapp_enquiries"&&item.objective!=="website_visits"&&item.checkout_url&&<a className="primaryButton" onClick={()=>{void recordSponsoredClick(item.campaign_id);}} href={trackingBase?trackingBase+"/functions/v1/track-checkout?listing_id="+encodeURIComponent(item.listing_id):item.checkout_url} target="_blank" rel="noreferrer">Visit seller checkout ↗</a>}</article>)}</div></section>}
