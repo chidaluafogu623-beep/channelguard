@@ -1,8 +1,9 @@
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+
 export type CampaignEventType = "impression" | "click" | "whatsapp_click" | "website_visit";
 
 export async function trackCampaignEvent(campaignId: string, eventType: CampaignEventType): Promise<boolean> {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!base || typeof window === "undefined") return false;
+  if (typeof window === "undefined") return false;
   let visitorId = "";
   try {
     visitorId = window.localStorage.getItem("vantora_campaign_visitor") || "";
@@ -14,15 +15,11 @@ export async function trackCampaignEvent(campaignId: string, eventType: Campaign
     visitorId = window.crypto.randomUUID();
   }
   try {
-    const response = await fetch(`${base}/functions/v1/vantora-campaign-event`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ campaign_id: campaignId, event_type: eventType, visitor_id: visitorId }),
-      keepalive: true,
+    const sb = getSupabaseBrowserClient();
+    const { data, error } = await sb.functions.invoke("vantora-campaign-event", {
+      body: { campaign_id: campaignId, event_type: eventType, visitor_id: visitorId },
     });
-    if (!response.ok) return false;
-    const result = await response.json();
-    return result.recorded === true;
+    return !error && data?.recorded === true;
   } catch {
     return false;
   }
