@@ -82,8 +82,9 @@ Deno.serve(async (req: Request) => {
         .eq("status", "open").eq("publicly_discoverable", true)
         .neq("buyer_id", campaign.seller_id);
       const target = (campaign.target_market || "").trim().toLowerCase();
+      const marketAlias = ({ nigeria:"ng",ng:"nigeria",germany:"de",de:"germany","united states":"us",us:"united states","united kingdom":"gb",gb:"united kingdom",canada:"ca",ca:"canada",australia:"au",au:"australia","new zealand":"nz",nz:"new zealand",ghana:"gh",gh:"ghana",kenya:"ke",ke:"kenya","south africa":"za",za:"south africa",uganda:"ug",ug:"uganda",tanzania:"tz",tz:"tanzania",india:"in",in:"india",japan:"jp",jp:"japan",china:"cn",cn:"china",singapore:"sg",sg:"singapore","united arab emirates":"ae",ae:"united arab emirates","saudi arabia":"sa",sa:"saudi arabia",switzerland:"ch",ch:"switzerland",sweden:"se",se:"sweden",norway:"no",no:"norway",denmark:"dk",dk:"denmark",brazil:"br",br:"brazil",mexico:"mx",mx:"mexico",philippines:"ph",ph:"philippines",indonesia:"id",id:"indonesia",egypt:"eg",eg:"egypt",pakistan:"pk",pk:"pakistan",bangladesh:"bd",bd:"bangladesh",france:"fr",fr:"france",italy:"it",it:"italy",spain:"es",es:"spain",netherlands:"nl",nl:"netherlands",ireland:"ie",ie:"ireland",poland:"pl",pl:"poland",türkiye:"tr",turkey:"tr",tr:"türkiye","south korea":"kr",kr:"south korea",malaysia:"my",my:"malaysia",thailand:"th",th:"thailand",vietnam:"vn",vn:"vietnam"} as Record<string,string>)[target] || target;
       if (target && !["global", "all markets"].includes(target)) {
-        requestQuery = requestQuery.ilike("market", campaign.target_market.trim());
+        requestQuery = requestQuery.or(`market.ilike.${campaign.target_market.trim()},market.ilike.${marketAlias}`);
       }
       const { data: openRequests, error: requestError } = await requestQuery
         .order("created_at", { ascending: false }).limit(1000);
@@ -92,7 +93,7 @@ Deno.serve(async (req: Request) => {
       const offerTokens = meaningfulTokens(`${listing.title ?? ""} ${listing.description ?? ""}`);
       const eligible = (openRequests ?? []).filter((r: BuyerRequest) => {
         const requestMarket = (r.market || "").trim().toLowerCase();
-        const marketOK = !target || ["global", "all markets"].includes(target) || requestMarket === target;
+        const marketOK = !target || ["global", "all markets"].includes(target) || requestMarket === target || requestMarket === marketAlias;
         const currencyOK = !r.currency || !listing.currency || r.currency.trim().toUpperCase() === listing.currency.trim().toUpperCase();
         const budgetOK = listing.price == null || ((r.budget_min == null || Number(listing.price) >= Number(r.budget_min)) && (r.budget_max == null || Number(listing.price) <= Number(r.budget_max)));
         const exactCategory = (r.category || "").trim().toLowerCase() === (listing.category || "").trim().toLowerCase();
