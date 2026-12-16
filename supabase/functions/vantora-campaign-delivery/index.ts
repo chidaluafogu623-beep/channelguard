@@ -66,6 +66,17 @@ Deno.serve(async (req: Request) => {
         continue;
       }
 
+      if (campaign.objective !== "qualified_leads") {
+        const completedAt = new Date().toISOString();
+        const { error: placementDoneError } = await db.from("campaign_delivery_jobs").update({
+          status: "completed", attempts: 0, eligible_requests_found: 0, matches_created: 0,
+          completed_at: completedAt, updated_at: completedAt, last_error: null,
+        }).eq("id", job.id);
+        if (placementDoneError) throw placementDoneError;
+        results.push({ campaign_id: campaign.id, objective: campaign.objective, buyer_introductions: 0, channel: "VANTORA Discovery sponsored placement" });
+        continue;
+      }
+
       let requestQuery = db.from("buyer_requests")
         .select("id,buyer_id,title,details,category,market,budget_min,budget_max,currency")
         .eq("status", "open").eq("publicly_discoverable", true)
