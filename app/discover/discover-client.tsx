@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trackCampaignEvent } from "@/lib/campaign-tracking";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Offer = {
   id: string;
@@ -21,9 +22,25 @@ export default function DiscoverClient({ offers, sponsored, trackingBase }: { of
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [market, setMarket] = useState("all");
+  const [viewerCountry, setViewerCountry] = useState("");
   const [sort, setSort] = useState("newest");
   const recordedImpressions = useRef(new Set<string>());
   const pendingImpressions = useRef(new Set<string>());
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const sb = getSupabaseBrowserClient();
+      const { data: auth } = await sb.auth.getUser();
+      if (!auth.user) return;
+      const { data } = await sb.from("profiles").select("country_code").eq("id", auth.user.id).maybeSingle();
+      if (active) setViewerCountry(String(data?.country_code || "").trim().toUpperCase());
+    })();
+    return () => { active = false; };
+  }, []);
+
+  const countryNames: Record<string,string> = { DE:"Germany", NG:"Nigeria", US:"United States", GB:"United Kingdom", CA:"Canada", AU:"Australia", NZ:"New Zealand", GH:"Ghana", KE:"Kenya", ZA:"South Africa", UG:"Uganda", TZ:"Tanzania", IN:"India", JP:"Japan", CN:"China", SG:"Singapore", AE:"United Arab Emirates", SA:"Saudi Arabia", CH:"Switzerland", SE:"Sweden", NO:"Norway", DK:"Denmark", BR:"Brazil", MX:"Mexico", PH:"Philippines", ID:"Indonesia", EG:"Egypt", PK:"Pakistan", BD:"Bangladesh" };
+  const viewerCountryName = countryNames[viewerCountry] || "";
 
   const categories = useMemo(() => Array.from(new Set(offers.map(x => x.category).filter(Boolean))).sort(), [offers]);
   const markets = useMemo(() => Array.from(new Set([...offers.map(x => x.target_market || "Market not specified"),...sponsored.map(x=>x.target_market||"Market not specified")])).sort(), [offers,sponsored]);
@@ -31,9 +48,14 @@ export default function DiscoverClient({ offers, sponsored, trackingBase }: { of
     const term=search.trim().toLowerCase();
     return sponsored.filter(item => {
       const searchable=[item.title,item.description,item.category,item.target_market||""].join(" ").toLowerCase();
-      return (!term||searchable.includes(term)) && (category==="all"||item.category===category) && (market==="all"||(item.target_market||"Market not specified")===market);
+      const campaignMarket=(item.target_market||"Global").trim().toLowerCase();
+      const globalMarket=!campaignMarket||campaignMarket==="global"||campaignMarket==="all markets";
+      const matchesViewerCountry=viewerCountry && [viewerCountry.toLowerCase(),viewerCountryName.toLowerCase()].includes(campaignMarket);
+      const matchesChosenMarket=market!=="all"&&(market.trim().toLowerCase()===campaignMarket||globalMarket);
+      const marketEligible=market==="all"?(globalMarket||Boolean(matchesViewerCountry)):matchesChosenMarket;
+      return (!term||searchable.includes(term)) && (category==="all"||item.category===category) && marketEligible;
     });
-  },[sponsored,search,category,market]);
+  },[sponsored,search,category,market,viewerCountry,viewerCountryName]);
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     const items = offers.filter(item => {
