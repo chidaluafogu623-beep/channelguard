@@ -102,8 +102,11 @@ Deno.serve(async (req) => {
         p_sync_mode: "catalogue",
       });
       if (saveError || !connectionId) return new Response("Could not securely save this connection", { status: 500 });
-      await admin.from("store_connections").update({ status: "connected" })
-        .eq("id", connectionId).eq("user_id", pending.user_id);
+      await admin.from("store_connections").update({
+        status: "connected",
+        default_currency: pending.default_currency || "NGN",
+        target_market: pending.target_market || "Global",
+      }).eq("id", connectionId).eq("user_id", pending.user_id);
       return Response.redirect(`${APP_URL}/dashboard/store-connections?connected=1`, 303);
     } catch {
       return new Response("Invalid connection callback", { status: 400 });
@@ -125,6 +128,7 @@ Deno.serve(async (req) => {
     const state = `${crypto.randomUUID().replaceAll("-", "")}${crypto.randomUUID().replaceAll("-", "")}`;
     const { error } = await admin.from("store_connection_states").insert({
       user_id: user.id, provider: "woocommerce", store_url: storeUrl,
+      default_currency: currency, target_market: market,
       state_hash: await sha256(state), expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
     });
     if (error) return json({ error: "Could not start the secure connection. Try again." }, 500);
