@@ -66,7 +66,7 @@ Deno.serve(async (req: Request) => {
     .update({
       approval_status: approved ? "approved" : "rejected",
       approved_at: approved ? new Date().toISOString() : null,
-      approved_by: user.id,
+      approved_by: approved ? user.id : null,
       updated_at: new Date().toISOString(),
     })
     .eq("id", campaignId).eq("approval_status", "pending")
