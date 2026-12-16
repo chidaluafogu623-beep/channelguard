@@ -24,6 +24,7 @@ export default function AuthCallbackPage() {
       const requestedBilling = params.get("billing");
       const requestedRole = params.get("role");
       const requestedNext = params.get("next");
+      const referralCode = params.get("ref");
       const nextPath = requestedNext && requestedNext.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/dashboard";
       const validRole = requestedRole === "buyer" || requestedRole === "seller" ? requestedRole : (metadata.account_type === "buyer" || metadata.account_type === "seller" ? metadata.account_type : "both");
       const validBilling = requestedPlan === "plus" && (requestedBilling === "annual" || requestedBilling === "monthly") ? requestedBilling : (metadata.requested_billing_period === "annual" ? "annual" : metadata.requested_billing_period === "monthly" ? "monthly" : null);
@@ -60,6 +61,11 @@ export default function AuthCallbackPage() {
           finishing = false;
           return;
         }
+      }
+
+      if (referralCode && /^[A-Za-z0-9]{6,20}$/.test(referralCode)) {
+        const { error: referralError } = await supabase.rpc("attribute_referral_code", { p_code: referralCode.toUpperCase() });
+        if (referralError && active) setMessage("Your sign-in succeeded, but referral tracking could not be saved. Opening your account…");
       }
 
       if (active) {
