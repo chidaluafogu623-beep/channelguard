@@ -27,12 +27,12 @@ Deno.serve(async(req:Request)=>{
  const result=await response.json().catch(()=>null);const data=result?.data;
  if(!response.ok||!result?.status||!data)return json(502,{error:"paystack_verification_failed"});
  if(data.status!=="success")return json(200,{paid:false,status:data.status||"pending"});
- if(Number(data.amount)!==Number(tx.amount_minor)||data.currency!=="NGN"||data.reference!==reference)return json(409,{error:"payment_details_mismatch"});
+ if(Number(data.amount)!==Number(tx.amount_minor)||data.currency!==tx.currency||data.reference!==reference)return json(409,{error:"payment_details_mismatch"});
  const customerCode=typeof data.customer?.customer_code==="string"?data.customer.customer_code:null;
  await admin.from("billing_transactions").update({status:"paid",provider_transaction_id:String(data.id),provider_customer_code:customerCode,paid_at:data.paid_at||new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",tx.id);
  if(tx.purpose==="campaign_budget"&&tx.campaign_id){
    const {data:campaign}=await admin.from("seller_campaigns").select("id,seller_id,status,payment_status,approval_status,budget_amount,currency,duration_days").eq("id",tx.campaign_id).maybeSingle();
-   if(!campaign||campaign.seller_id!==user.id||campaign.approval_status!=="approved"||campaign.status!=="draft"||campaign.payment_status!=="unpaid")return json(409,{error:"campaign_not_eligible_for_activation"});
+   if(!campaign||campaign.seller_id!==user.id||campaign.currency!==tx.currency||!campaign.budget_amount_usd||campaign.approval_status!=="approved"||campaign.status!=="draft"||campaign.payment_status!=="unpaid"||Math.round(Number(campaign.budget_amount)*100)!==Number(tx.amount_minor))return json(409,{error:"campaign_not_eligible_for_activation"});
    const now=new Date(),end=new Date(now.getTime()+Number(campaign.duration_days)*86400000);
    await admin.from("campaign_payments").update({status:"paid",provider_payment_id:String(data.id),verified_at:now.toISOString()}).eq("transaction_reference",reference).eq("seller_id",user.id);
    const {error}=await admin.from("seller_campaigns").update({status:"active",payment_status:"paid",starts_at:now.toISOString(),ends_at:end.toISOString(),updated_at:now.toISOString()}).eq("id",campaign.id).eq("status","draft").eq("payment_status","unpaid");
