@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
 
   const { data: campaign, error: campaignError } = await userClient
     .from("seller_campaigns")
-    .select("id,seller_id,status,payment_status,approval_status,budget_amount,currency,duration_days")
+    .select("id,seller_id,status,payment_status,approval_status,budget_amount,budget_amount_usd,currency,duration_days")
     .eq("id", campaignId)
     .maybeSingle();
 
@@ -64,14 +64,16 @@ Deno.serve(async (req: Request) => {
     .eq("campaign_id", campaign.id)
     .eq("seller_id", user.id)
     .eq("status", "paid")
-    .eq("currency", campaign.currency)
-    .eq("amount", campaign.budget_amount)
+    
     .not("verified_at", "is", null)
     .not("provider_payment_id", "is", null)
     .limit(1)
     .maybeSingle();
 
   if (paymentError) return reply(500, { error: "payment_verification_lookup_failed" });
+  const expectedPaymentCurrency = campaign.currency === "NGN" ? "NGN" : "USD";
+  const expectedPaymentAmount = campaign.currency === "NGN" ? Number(campaign.budget_amount) : Number(campaign.budget_amount_usd);
+  if (payment && (payment.currency !== expectedPaymentCurrency || Math.round(Number(payment.amount)*100) !== Math.round(expectedPaymentAmount*100))) return reply(409,{error:"campaign_payment_amount_mismatch",message:"The verified payment does not match the campaign budget and currency conversion."});
 
   const now = new Date();
   if (!payment) {
