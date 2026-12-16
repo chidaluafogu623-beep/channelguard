@@ -65,18 +65,8 @@ Deno.serve(async (req:Request) => {
     if (!["NGN","USD"].includes(paymentCurrency) || !Number.isFinite(Number(campaign.budget_amount)) || Number(campaign.budget_amount) <= 0) {
       return json(400,{error:"unsupported_campaign_currency_or_budget",message:"Choose NGN or USD and enter a positive campaign budget."});
     }
-    const {data:pricing,error:pricingError} = await admin.from("campaign_pricing_config")
-      .select("enabled,qualified_lead_cost,currency").eq("id",true).maybeSingle();
-    if (pricingError) return json(500,{error:"campaign_pricing_lookup_failed"});
-    if (!pricing?.enabled || !Number(pricing.qualified_lead_cost) || Number(pricing.qualified_lead_cost) <= 0) {
-      return json(503,{error:"campaign_delivery_pricing_not_configured",message:"Campaign checkout is unavailable until VANTORA publishes and enables its qualified-lead price."});
-    }
-    if (String(pricing.currency).toUpperCase() !== "USD") {
-      return json(409,{error:"campaign_pricing_reference_must_be_usd"});
-    }
-
-    // Preserve the seller's selected payment currency, while snapshotting its USD budget
-    // equivalent so delivery can debit the agreed USD $1.00 per qualified enquiry.
+    // Preserve the seller's selected payment currency and snapshot its USD budget equivalent
+    // for consistent campaign minimum validation and reporting.
     let fxRateToUsd = 1;
     let fxQuotedAt = new Date().toISOString();
     if (paymentCurrency === "NGN") {
@@ -94,8 +84,8 @@ Deno.serve(async (req:Request) => {
     }
     const budgetUsd = Math.round(Number(campaign.budget_amount) * fxRateToUsd * 100) / 100;
     if (!Number.isFinite(budgetUsd) || budgetUsd <= 0) return json(400,{error:"invalid_usd_budget_equivalent"});
-    if (budgetUsd < Number(pricing.qualified_lead_cost)) {
-      return json(400,{error:"campaign_budget_below_one_qualified_enquiry",message:"Your campaign budget must be at least the current currency equivalent of one qualified enquiry ($1.00)."});
+    if (budgetUsd < 2) {
+      return json(400,{error:"campaign_budget_below_minimum",message:"The minimum campaign budget is $2.00 USD equivalent. Increase the budget before checkout."});
     }
     
     const {error:fxSaveError} = await admin.from("seller_campaigns").update({
