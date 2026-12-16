@@ -43,7 +43,7 @@ export default function StoreConnectionsClient(){
  }
  return <main className="dashShell">
   <nav className="nav workspaceNav"><a className="brand" href="/">VANTORA<span className="brandMark">✦</span></a><div className="workspaceNavActions"><a className="textLink" href="/dashboard">Back to workspace ↗</a></div></nav>
-  <section className="dashIntro"><span className="eyebrow">NATIVE STORE CONNECTIONS</span><h1>Connect your store to VANTORA.</h1><p>Connect WooCommerce using its official read-only authorisation screen. Imported products arrive as drafts; you choose what to publish.</p></section>
+  <section className="dashIntro"><span className="eyebrow">NATIVE STORE CONNECTIONS</span><h1>Connect your store to VANTORA.</h1><p>Connect WooCommerce directly, or import a catalogue from Selar, Shopify or another store platform using a CSV file. Imported products arrive as drafts for your review.</p></section>
   <section className="dashGrid">
    <div className="dashPanel"><h2>Connect WooCommerce</h2>
     <form className="stackForm" onSubmit={connect}>
@@ -52,6 +52,7 @@ export default function StoreConnectionsClient(){
      <p className="finePrint">VANTORA requests read-only catalogue access. It does not need permission to edit products, orders or payments. Authorisation expires after 10 minutes if you do not complete it.</p>
      <button className="primaryButton" disabled={busy}>{busy?"Opening secure authorisation…":"Connect WooCommerce"}</button>
     </form>
+    <article className="activityItem"><strong>Using Selar, Shopify or another platform?</strong><p>Export your product catalogue as a CSV and import it into VANTORA. This works without sharing your store password or granting VANTORA access to edit your store.</p><a className="secondaryButton" href="/dashboard/import">Import a catalogue CSV ↗</a></article>
    </div>
    <div className="dashPanel"><h2>Your connected stores</h2>
     {!connections.length?<p className="emptyState">No native stores connected yet.</p>:connections.map(c=><article className="activityItem" key={c.id}>
@@ -63,6 +64,6 @@ export default function StoreConnectionsClient(){
    </div>
   </section>
   {message&&<p className="formMessage" role="status">{message}</p>}
-  <p className="finePrint">Only WooCommerce native connection is available in this release. Shopify and Selar are not represented as connected until their own integrations are completed.</p>
+  <p className="finePrint">Direct store authorisation and automatic syncing are currently available for WooCommerce. Selar, Shopify and other platforms can use the CSV catalogue importer; those stores are not shown as natively connected or automatically synced.</p>
  </main>;
 }
