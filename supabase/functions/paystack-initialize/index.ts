@@ -58,8 +58,9 @@ Deno.serve(async (req:Request) => {
     if (campaign.status !== "draft" || campaign.payment_status !== "unpaid" || campaign.approval_status !== "approved") {
       return json(409,{error:"campaign_not_ready_for_payment",message:"A campaign must be approved and remain an unpaid draft before checkout."});
     }
-    if (campaign.objective !== "qualified_leads") {
-      return json(409,{error:"unsupported_campaign_objective",message:"The current campaign release supports qualified buyer enquiries only."});
+    const supportedObjectives = new Set(["qualified_leads", "whatsapp_enquiries", "website_visits", "brand_awareness"]);
+    if (!supportedObjectives.has(String(campaign.objective))) {
+      return json(400,{error:"unsupported_campaign_objective",message:"Choose a supported campaign objective."});
     }
     paymentCurrency = String(campaign.currency || "NGN").trim().toUpperCase();
     const supportedCurrencies = new Set(["NGN","USD","GBP","EUR","CAD","AUD","NZD","GHS","KES","ZAR","UGX","TZS","XOF","XAF","INR","JPY","CNY","SGD","AED","SAR","CHF","SEK","NOK","DKK","BRL","MXN","PHP","IDR","EGP","PKR","BDT"]);
@@ -78,7 +79,7 @@ Deno.serve(async (req:Request) => {
       const rateAgeSeconds = Date.now()/1000 - rateUpdatedAt;
       if (!fxResponse.ok || fxData?.result !== "success" || !Number.isFinite(unitsPerUsd) || unitsPerUsd <= 0 ||
           !Number.isFinite(rateUpdatedAt) || rateAgeSeconds < -3600 || rateAgeSeconds > 48*60*60) {
-        return json(503,{error:"fx_quote_unavailable",message:"A current exchange-rate quote for your selected campaign currency is temporarily unavailable. No payment was started."});
+        return json(503,{error:"fx_quote_unavailable",message:"A current NGN/USD quote is temporarily unavailable. No payment was started."});
       }
       fxRateToUsd = 1 / unitsPerUsd;
       fxQuotedAt = new Date(rateUpdatedAt * 1000).toISOString();
