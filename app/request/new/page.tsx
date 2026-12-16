@@ -20,7 +20,7 @@ export default function NewRequestClient() {
   const [currency, setCurrency] = useState("NGN");
   const [urgency, setUrgency] = useState("flexible");
   const [fulfilment, setFulfilment] = useState("");
-  const [sharePublicly, setSharePublicly] = useState(true);
+  const [sharePublicly, setSharePublicly] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
