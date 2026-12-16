@@ -64,7 +64,9 @@ Deno.serve(async(req:Request)=>{
 
         if(tx.purpose==="campaign_budget" && tx.campaign_id){
           const {data:campaign}=await admin.from("seller_campaigns").select("id,seller_id,status,payment_status,approval_status,budget_amount,budget_amount_usd,currency,duration_days").eq("id",tx.campaign_id).maybeSingle();
-          if(campaign && campaign.seller_id===tx.user_id && campaign.currency===tx.currency && campaign.budget_amount_usd && campaign.approval_status==="approved" && campaign.status==="draft" && campaign.payment_status==="unpaid" && Math.round(Number(campaign.budget_amount)*100)===expected){
+          const expectedChargeCurrency=campaign?.currency==="NGN"?"NGN":"USD";
+          const expectedChargeAmount=campaign?.currency==="NGN"?Number(campaign?.budget_amount):Number(campaign?.budget_amount_usd);
+          if(campaign && campaign.seller_id===tx.user_id && tx.currency===expectedChargeCurrency && campaign.budget_amount_usd && campaign.approval_status==="approved" && campaign.status==="draft" && campaign.payment_status==="unpaid" && Math.round(expectedChargeAmount*100)===expected){
             const now=new Date();
             const end=new Date(now.getTime()+Number(campaign.duration_days)*86400000);
             await admin.from("campaign_payments").update({
