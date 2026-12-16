@@ -47,11 +47,19 @@ export default function BusinessAssistantClient(){
   const missingCheckout=live.filter(x=>!x.checkout_url);
   if(missingCheckout.length)out.push({level:"priority",title:"Published offers missing checkout links",detail:`${missingCheckout.length} published offer${missingCheckout.length===1?"":"s"} have no checkout URL recorded.`,action:"Add a working payment or product page link so interested buyers know where to complete a purchase."});
   const thin=live.filter(x=>(x.description||"").trim().length<100);
-  if(thin.length)out.push({level:"improve",title:"Some offer descriptions are too short",detail:`${thin.length} published offer${thin.length===1?"":"s"} have descriptions under 100 characters.`,action:"Explain who the offer is for, what is included, the problem it solves and how delivery works."});
+  if(thin.length)out.push({level:"improve",title:"Some offer descriptions are too short",detail:`${thin.length} published offer${thin.length===1?"":"s"} have descriptions under 100 characters.`,action:"Explain the buyer, outcome, included items, delivery method and any important limitations."});
   const noImage=live.filter(x=>!x.image_url);
   if(noImage.length)out.push({level:"improve",title:"Add product visuals",detail:`${noImage.length} published offer${noImage.length===1?"":"s"} have no image attached.`,action:"Add a clear, genuine product image or preview where it helps buyers understand the offer."});
-  const unpaid=campaigns.filter(x=>x.status!=="active"&&x.payment_status!=="paid");
-  if(unpaid.length)out.push({level:"improve",title:"Campaigns are not running",detail:`${unpaid.length} campaign${unpaid.length===1?"":"s"} are not active and show unpaid status.`,action:"Check campaign approval and billing availability. Do not assume a saved draft is delivering traffic."});
+  const missingPrice=live.filter(x=>x.price===null||!Number.isFinite(Number(x.price))||Number(x.price)<=0);
+  if(missingPrice.length)out.push({level:"priority",title:"Published offers need a valid price",detail:`${missingPrice.length} published offer${missingPrice.length===1?"":"s"} have no valid positive price recorded.`,action:"Confirm the correct price and currency before promoting the offer."});
+  const missingMarket=live.filter(x=>!(x.target_market||"").trim());
+  if(missingMarket.length)out.push({level:"improve",title:"Set a target market",detail:`${missingMarket.length} published offer${missingMarket.length===1?"":"s"} do not specify a target market.`,action:"Choose the country or audience the offer can realistically serve, including delivery or access limits."});
+  const unpaid=campaigns.filter(x=>x.payment_status!=="paid");
+  const awaitingApproval=campaigns.filter(x=>x.payment_status==="paid"&&x.approval_status!=="approved");
+  const approvedNotRunning=campaigns.filter(x=>x.payment_status==="paid"&&x.approval_status==="approved"&&x.status!=="active");
+  if(unpaid.length)out.push({level:"priority",title:"Campaign billing is incomplete",detail:`${unpaid.length} campaign${unpaid.length===1?"":"s"} do not show a paid status, so delivery should not be expected.`,action:"Wait until an approved payment method is available and the campaign payment is confirmed. Do not retry charges while billing is disabled."});
+  if(awaitingApproval.length)out.push({level:"improve",title:"Campaigns are awaiting approval",detail:`${awaitingApproval.length} paid campaign${awaitingApproval.length===1?"":"s"} are not yet marked approved.`,action:"Check the campaign review status; payment alone does not mean a campaign is delivering."});
+  if(approvedNotRunning.length)out.push({level:"improve",title:"Approved campaigns are not active",detail:`${approvedNotRunning.length} approved campaign${approvedNotRunning.length===1?"":"s"} are not marked active.`,action:"Check the displayed campaign status and delivery eligibility before expecting traffic."});
   const errored=connections.filter(x=>x.status==="error"||x.last_sync_error);
   if(errored.length)out.push({level:"priority",title:"A store connection needs attention",detail:`${errored.length} connected store record${errored.length===1?"":"s"} show a sync error.`,action:"Open Store Connections, review the displayed error and retry only after correcting its cause."});
   if(!out.length)out.push({level:"good",title:"No obvious catalogue setup issues found",detail:"The available data does not show missing checkout links, short descriptions or stalled campaigns.",action:"Keep your catalogue accurate and review buyer demand and match activity regularly."});
@@ -62,14 +70,19 @@ export default function BusinessAssistantClient(){
   const q=raw.toLowerCase();
   const live=listings.filter(x=>x.status==="published").length;
   if(/customer|buyer|traffic|market|promot|sales|acquir/.test(q)){
-   return `Your VANTORA account currently has ${live} published offer(s). Start with the buyer-demand board and matching opportunities before spending on ads. Make sure each offer has a clear benefit, a relevant market, a price and a working checkout link. VANTORA campaign delivery is not the same as guaranteed sales; measure qualified enquiries and completed orders separately.`;
+   const ready= listings.filter(x=>x.status==="published"&&!!x.checkout_url&&!!x.target_market&&x.price!==null&&Number(x.price)>0);
+   const missing=live.filter(x=>!x.checkout_url||!x.target_market||x.price===null||Number(x.price)<=0);
+   return `You currently have ${live} published offer(s), and ${ready.length} have a recorded price, target market and checkout link. ${missing.length?missing.length+" published offer(s) need those basics completed before you promote them. ":""}A practical low-cost sequence is: (1) check the buyer-demand board for requests that genuinely match your offer; (2) improve the offer page and checkout path; (3) contact only relevant prospects through permitted channels; (4) track enquiries and completed orders separately. Do not treat impressions, matches or campaign delivery as guaranteed sales, and avoid spending on ads until the checkout path works.`;
   }
   if(/product|offer|listing|catalog/.test(q)){
    const issues=insights.filter(x=>x.level!=="good");
    return issues.length?`I found ${issues.length} catalogue/business issue(s): ${issues.map(x=>x.title).join("; ")}. Start with the priority items, then improve descriptions and visuals. I have not changed any of your listings.`:`You have ${listings.length} offer(s), including ${live} published. No obvious catalogue setup issue was detected in the fields VANTORA can currently inspect.`;
   }
   if(/campaign|advert/.test(q)){
-   return `You have ${campaigns.length} campaign record(s), and ${campaigns.filter(x=>x.status==="active").length} currently marked active. A saved campaign or draft is not delivering. Billing and campaign pricing may still be restricted, so check the campaign status and payment state before expecting delivery.`;
+   const active=campaigns.filter(x=>x.status==="active").length;
+   const unpaid=campaigns.filter(x=>x.payment_status!=="paid").length;
+   const review=campaigns.filter(x=>x.payment_status==="paid"&&x.approval_status!=="approved").length;
+   return `There are ${campaigns.length} campaign record(s), with ${active} marked active. ${unpaid} do not show paid status and ${review} paid campaign(s) are not yet approved. A saved campaign, successful payment or approval alone does not guarantee delivery: confirm the status is active and delivery events are being recorded. Billing may still be disabled for live use.`;
   }
   if(/store|woocommerce|shopify|selar|connect/.test(q)){
    return connections.length?`You have ${connections.length} native store connection record(s). Current providers: ${[...new Set(connections.map(x=>x.provider))].join(", ")}. Only WooCommerce has a completed native connection flow at this stage; imported products remain drafts until you publish them.`:"No native store is connected yet. WooCommerce is the first native integration available; Shopify and Selar are not yet supported as native connections.";
