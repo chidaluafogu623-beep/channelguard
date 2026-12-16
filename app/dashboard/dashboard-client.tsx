@@ -23,6 +23,9 @@ export default function DashboardClient(){
  const [sidebarOpen,setSidebarOpen]=useState(false);
  const [userId,setUserId]=useState("");
  const [email,setEmail]=useState("");
+ const [countryCode,setCountryCode]=useState("");
+ const [countrySaving,setCountrySaving]=useState(false);
+ const [countryMessage,setCountryMessage]=useState("");
  const [requestedPlan,setRequestedPlan]=useState("campaign_access");
  const [listings,setListings]=useState<Listing[]>([]);
  const [clickCounts,setClickCounts]=useState<Record<string,number>>({});
@@ -63,9 +66,9 @@ export default function DashboardClient(){
   const {data:{user}}=await sb.auth.getUser();
   if(!user){router.replace("/auth");return;}
   setUserId(user.id);setEmail(user.email||"");
-  const {data:profile,error:profileError}=await sb.from("profiles").select("requested_plan").eq("id",user.id).maybeSingle();
+  const {data:profile,error:profileError}=await sb.from("profiles").select("requested_plan,country_code").eq("id",user.id).maybeSingle();
   if(profileError)throw profileError;
-  setRequestedPlan(profile?.requested_plan||"campaign_access");
+  setRequestedPlan(profile?.requested_plan||"campaign_access");setCountryCode(String(profile?.country_code||"").trim().toUpperCase());
   const [l,r,m,buyerMatchRows,sellerSales,buyerSales,camps,subs,notificationsResult]=await Promise.all([
    sb.from("listings").select("id,title,category,status,price,currency,target_market,image_url,created_at").eq("seller_id",user.id).order("created_at",{ascending:false}),
    sb.from("buyer_requests").select("id,title,category,status,market,created_at").eq("buyer_id",user.id).order("created_at",{ascending:false}),
@@ -83,6 +86,13 @@ export default function DashboardClient(){
   const sales=[...(sellerSales.data||[]),...(buyerSales.data||[])];setSaleReports(Array.from(new Map(sales.map(s=>[s.id,s])).values()) as SaleReport[]);
  }
  useEffect(()=>{load().catch(e=>setMessage(e.message));},[]);
+
+ async function saveCountry(e:React.FormEvent<HTMLFormElement>){
+  e.preventDefault();if(!userId)return;setCountrySaving(true);setCountryMessage("");
+  try{const sb=getSupabaseBrowserClient();const {error}=await sb.from("profiles").upsert({id:userId,country_code:countryCode||null});if(error)throw error;setCountryMessage("Country saved. VANTORA Discovery will use it for country-targeted sponsored placements.");}
+  catch(e){setCountryMessage(e instanceof Error?e.message:"Could not save your country.");}
+  finally{setCountrySaving(false);}
+ }
 
  async function create(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault();setBusy(true);setMessage("");
@@ -176,6 +186,10 @@ export default function DashboardClient(){
   <section className="dashGrid">
    <div className="dashPanel">
     <h2>Your activity</h2>
+    <form className="stackForm" onSubmit={saveCountry}>
+     <label>Country for campaign targeting<select value={countryCode} onChange={e=>setCountryCode(e.target.value)}><option value="">Choose your country</option><option value="NG">Nigeria</option><option value="DE">Germany</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="CA">Canada</option><option value="AU">Australia</option><option value="NZ">New Zealand</option><option value="GH">Ghana</option><option value="KE">Kenya</option><option value="ZA">South Africa</option><option value="UG">Uganda</option><option value="TZ">Tanzania</option><option value="IN">India</option><option value="JP">Japan</option><option value="CN">China</option><option value="SG">Singapore</option><option value="AE">United Arab Emirates</option><option value="SA">Saudi Arabia</option><option value="CH">Switzerland</option><option value="SE">Sweden</option><option value="NO">Norway</option><option value="DK">Denmark</option><option value="BR">Brazil</option><option value="MX">Mexico</option><option value="PH">Philippines</option><option value="ID">Indonesia</option><option value="EG">Egypt</option><option value="PK">Pakistan</option><option value="BD">Bangladesh</option><option value="FR">France</option><option value="IT">Italy</option><option value="ES">Spain</option><option value="NL">Netherlands</option><option value="IE">Ireland</option><option value="PL">Poland</option><option value="TR">Türkiye</option><option value="KR">South Korea</option><option value="MY">Malaysia</option><option value="TH">Thailand</option><option value="VN">Vietnam</option></select><small>Used to show country-targeted sponsored offers in your market. You can still choose another market in Discovery.</small></label>
+     <button className="miniAction" disabled={countrySaving}>{countrySaving?"Saving…":"Save country"}</button>{countryMessage&&<p className="formMessage" role="status">{countryMessage}</p>}
+    </form>
     <h3>Notifications {notifications.some(n=>!n.read_at)&&<span className="notificationCount">{notifications.filter(n=>!n.read_at).length} new</span>}</h3>
     {notifications.length?notifications.map(n=><article className={`activityItem notificationItem ${n.read_at?"notificationRead":""}`} key={n.id}><div className="notificationHeading"><strong>{n.title}</strong><small>{new Date(n.created_at).toLocaleString()}</small></div><p>{n.body}</p><div className="inlineActions"><a className="textLink" href={n.href}>Open workspace ↗</a>{!n.read_at&&<button className="miniAction" onClick={()=>markNotificationRead(n.id)}>Mark as read</button>}</div></article>):<p className="emptyState">New buyer and seller connection updates will appear here.</p>}
     <h3 className="activityHeading">Business offers ({listings.length})</h3>
