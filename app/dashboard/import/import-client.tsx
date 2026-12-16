@@ -83,11 +83,12 @@ export default function ImportClient() {
     try {
       const matrix = parseCsv(csv);
       if (matrix.length < 2) return [];
+      if (matrix.length > 101) throw new Error("This importer accepts up to 100 product rows at a time. Split the CSV into smaller files so no products are silently skipped.");
       const headers = matrix[0].map(headerKey);
       const indexFor = (field: string) => headers.findIndex(header => aliases[field].includes(header));
       const indexes = Object.fromEntries(Object.keys(aliases).map(field => [field, indexFor(field)])) as Record<string, number>;
       if (indexes.title < 0) throw new Error("A title or product-name column is required.");
-      return matrix.slice(1, 101).map((cells, i) => {
+      return matrix.slice(1).map((cells, i) => {
         const get = (field: string) => indexes[field] >= 0 ? (cells[indexes[field]] || "").trim() : "";
         const title = get("title");
         const description = get("description");
