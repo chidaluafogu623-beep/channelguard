@@ -78,7 +78,7 @@ Deno.serve(async (req:Request) => {
       const rateAgeSeconds = Date.now()/1000 - rateUpdatedAt;
       if (!fxResponse.ok || fxData?.result !== "success" || !Number.isFinite(unitsPerUsd) || unitsPerUsd <= 0 ||
           !Number.isFinite(rateUpdatedAt) || rateAgeSeconds < -3600 || rateAgeSeconds > 48*60*60) {
-        return json(503,{error:"fx_quote_unavailable",message:"A current NGN/USD quote is temporarily unavailable. No payment was started."});
+        return json(503,{error:"fx_quote_unavailable",message:"A current exchange-rate quote for your selected campaign currency is temporarily unavailable. No payment was started."});
       }
       fxRateToUsd = 1 / unitsPerUsd;
       fxQuotedAt = new Date(rateUpdatedAt * 1000).toISOString();
