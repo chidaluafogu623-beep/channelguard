@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
     const { data, error } = await query;
     if (error) throw error;
     const items = (data || []).map(item => ({ ...item, url: `${ORIGIN}/offer/${item.id}` }));
-    const text = items.length ? items.map(item => `${item.title} — ${item.category}; ${item.market || item.target_market || "Market not specified"}; ${item.price == null ? "Price not listed" : `${item.currency || ""} ${item.price}`}; ${item.url}`).join("\n") : "No matching published offers were found. Business owners can register at " + ORIGIN + "/auth?role=seller";
+    const text = items.length ? items.map(item => `${item.title} — ${item.category}; ${item.target_market || "Market not specified"}; ${item.price == null ? "Price not listed" : `${item.currency || ""} ${item.price}`}; ${item.url}`).join("\n") : "No matching published offers were found. Business owners can register at " + ORIGIN + "/auth?role=seller";
     return jsonRpc(id, { content: [{ type: "text", text }], structuredContent: { count: items.length, items } });
   } catch {
     return errorRpc(id, -32000, "VANTORA search is temporarily unavailable.");
