@@ -1,5 +1,4 @@
 === VANTORA Marketplace ===
-Contributors: vantora
 Tags: marketplace, products, services, listings, ecommerce
 Requires at least: 5.8
 Requires PHP: 7.0
@@ -25,11 +24,11 @@ The plugin retrieves published offer information from the VANTORA service. It do
 
 Search for offers:
 
-[ `vantora_offers search="design" limit="6"` ]
+[vantora_offers search="design" limit="6"]
 
 Display offers from a category:
 
-[ `vantora_offers category="Design" limit="6"` ]
+[vantora_offers category="Design" limit="6"]
 
 The `limit` attribute accepts a value from 1 to 12. A search term must contain at least two characters when no category is supplied.
 
